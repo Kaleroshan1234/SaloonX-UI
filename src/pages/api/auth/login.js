@@ -21,10 +21,6 @@ export default async function handler(req, res) {
 
     if (!user) return res.status(401).json({ error: "User not found" });
 
-    // optional: if you want role to match
-    // if (role && user.role !== role) {
-    //   return res.status(403).json({ error: "Role mismatch" });
-    // }
 
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return res.status(401).json({ error: "Invalid password" });

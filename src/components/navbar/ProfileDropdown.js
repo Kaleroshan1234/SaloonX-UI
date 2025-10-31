@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, LayoutDashboard } from "lucide-react";
 import { clearSession } from "@/lib/session";
 
 
@@ -10,7 +10,8 @@ export default function ProfileDropdown({
   email = "guest@example.com", 
   avatar = "https://i.pravatar.cc/40",
   onProfileClick = () => {},
-  onLogoutClick = () => {}
+  onLogoutClick = () => {},
+  onDashboardClick = () => {}
 }) {
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -70,6 +71,15 @@ export default function ProfileDropdown({
                 }}
               >
                 <User size={16} /> Profile
+              </li>
+              <li
+                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                onClick={() => {
+                  setOpen(false);
+                  onDashboardClick();
+                }}
+              >
+                <LayoutDashboard size={16} /> Dashboard
               </li>
               <li
                 className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"

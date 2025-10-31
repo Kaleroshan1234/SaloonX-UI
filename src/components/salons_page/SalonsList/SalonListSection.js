@@ -304,26 +304,6 @@ const SalonListSection = () => {
                   <p className="text-[1.7svw] leading-[1.4vw] text-[#353535] mt-[1.5vw]">
                     {salon.location}
                   </p>
-{/* 
-                  {/* Rating + Reviews * /}
-                  <div className="mt-[1.4vw] flex items-center gap-[2.2vw]">
-                    <div className="flex items-center gap-[1vw]">
-                      <Star className="w-[1.8vw] h-[1.8vw] text-[#FFC64A] fill-[#FFC64A]" />
-                      <span className="text-[1.4vw] font-semibold text-[#353535]">
-                        {salon.rating} / 5
-                      </span>
-                    </div>
-
-                    {/* Reviews * /}
-                    <div className="flex items-center gap-[-2vw]">
-                      <div className="w-[2.35vw] h-[2.35vw] rounded-full bg-[#BB23DA] text-white text-[0.8vw] flex items-center justify-center">
-                        {salon.reviews}+
-                      </div>
-                      <div className="w-[2.2vw] h-[2.2vw] rounded-full bg-[url('/avatar2.png')] bg-cover"></div>
-                      <div className="w-[2.2vw] h-[2.2vw] rounded-full bg-[url('/avatar3.png')] bg-cover"></div>
-                    </div>
-                  </div> */}
-
                   
                   {/* Rating */}
                   <div className="mt-[1.4vw] flex items-center gap-[2.2vw]">

@@ -225,11 +225,11 @@ const Schedule = () => {
             {times.map((time) => (
               <button
                 key={time}
-             className={`px-4 py-2 rounded-full font-poppins transition ${
-  selectedTime === time
-    ? "bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white"
-    : "bg-white text-black hover:bg-gradient-to-l hover:from-[#BB23DA] hover:to-[#AD5389] hover:text-white"
-}`}
+                className={`px-4 py-2 rounded-full font-poppins transition ${
+                selectedTime === time
+                  ? "bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white"
+                  : "bg-white text-black hover:bg-gradient-to-l hover:from-[#BB23DA] hover:to-[#AD5389] hover:text-white"
+              }`}
 
 
                 onClick={() => setSelectedTime(time)}
@@ -242,97 +242,10 @@ const Schedule = () => {
 
         <div className="text-center">
           <button className="bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white rounded-[8px] font-poppins text-[14px] hover:opacity-90 px-6 py-3 w-[180px]">
-  Save
-</button>
-
+            Save
+          </button>
         </div>
       </div>
-{/* 
-     {/* ✅ Footer * /}
-<footer className="bg-[#1a001f] text-white mt-20 pt-32">
-  {/* Call to Action * /}
-  <div className="bg-[#bd38f1] text-white flex flex-col md:flex-row justify-between items-center px-6 py-6 gap-4 mx-4 md:mx-16 -mt-28 z-10 relative rounded shadow-lg text-center md:text-left">
-    <div>
-      <h2 className="text-2xl font-bold">Register Your Salon At BarberX</h2>
-      <p className="mt-1 text-sm">
-        Register As Salon Owner And Get Appointments Online And Boost Your Business.
-      </p>
-    </div>
-    <button className="bg-white text-black border-none py-2 px-4 rounded font-poppins w-full md:w-auto">
-      Get Listed
-    </button>
-  </div>
-
-  {/* Footer Content * /}
-  <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 px-6 py-10 ">
-    {/* Column 1 * /}
-   <div className="space-y-2">
-
-  <p className="flex items-center gap-2">
-  <ScissorsIcon className="h-5 w-5 text-white" />
-  <strong>BarberX</strong>
-</p>
-
-  <h4 className="text-xl font-bold mb-4">Head Office</h4>
-  <p className="flex items-center gap-2">
-    <MapPinIcon className="h-5 w-5 text-white" />
-    Ambika Nagar, Yavatmal, Maharashtra 445001
-  </p>
-  <p className="flex items-center gap-2">
-    <PhoneIcon className="h-5 w-5 text-white" />
-    +91-8698452420
-  </p>
-  <p className="flex items-center gap-2">
-    <EnvelopeIcon className="h-5 w-5 text-white" />
-    barberxdeal@gmail.com
-  </p>
-</div>
-
-    {/* Column 2 * /}
-    <div>
-      <h4 className="text-xl font-bold mb-4">Quick Links</h4>
-      <ul className="space-y-2 font-poppins">
-        <li><a href="#" className="hover:text-pink-400">Home</a></li>
-        <li><a href="#" className="hover:text-pink-400">Salons</a></li>
-        <li><a href="#" className="hover:text-pink-400">Our Services</a></li>
-        <li><a href="#" className="hover:text-pink-400">About Us</a></li>
-        <li><a href="#" className="hover:text-pink-400">Help & FAQ</a></li>
-      </ul>
-    </div>
-
-    {/* Column 3 * /}
-    <div>
-      <h4 className="text-xl font-bold mb-4">Sign Up</h4>
-      <p className="mb-4">Sign up for Alerts, Special Offers, Discounts and Updates.</p>
-      <form className="flex rounded-lg overflow-hidden border border-white w-full">
-        <input
-          type="email"
-          placeholder="Enter Your E-mail"
-          className="w-full px-4 py-2 text-black"
-          required
-        />
-        <button
-          type="submit"
-          className="bg-[#bd38f1] px-4 py-2 text-white font-bold"
-        >
-          ➜
-        </button>
-      </form>
-    </div>
-  </div>
-
-  {/* Bottom Bar * /}
-  <div className="border-t border-gray-500 py-4 px-6 flex flex-col md:flex-row justify-between items-center text-sm gap-2 max-w-7xl mx-auto text-center md:text-left">
-    <p>© 2024 BarberX. All rights reserved.</p>
-    <div className="flex gap-4 flex-wrap justify-center">
-      <a href="#" className="hover:text-pink-400">Copyright</a>
-      <a href="#" className="hover:text-pink-400">Privacy Policy</a>
-      <a href="#" className="hover:text-pink-400">Terms & Conditions</a>
-    </div>
-  </div>
-</footer> */}
-
-
     </div>
   );
 };

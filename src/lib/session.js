@@ -32,26 +32,3 @@ export function getSession() {
     phone: localStorage.getItem("phone") || Cookies.get("phone") || null,
   };
 }
-
-
-// import { KanbanSquare } from "lucide-react";
-
-// export function saveSession({ token, role, phone }) {
-//   localStorage.setItem("token", token);
-//   localStorage.setItem("role", role);
-//   localStorage.setItem("phone", phone);
-// }
-
-// export function clearSession() {
-//   localStorage.removeItem("token");
-//   localStorage.removeItem("role");
-//   localStorage.removeItem("phone");
-// }
-
-// export function getSession() {
-//   return {
-//     token: localStorage.getItem("token"),
-//     role: localStorage.getItem("role"),
-//     phone: localStorage.getItem("phone"),
-//   };
-// }

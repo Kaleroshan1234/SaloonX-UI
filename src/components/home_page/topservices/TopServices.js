@@ -116,9 +116,6 @@ const ServiceCard = () => {
             <span className="text-sm lg:text-xs font-semibold text-[#353535]">4.5 / 5</span>
             <div className="flex ml-2 -space-x-2">
               <div className="w-8 lg:w-6 h-8 lg:h-6 bg-[#BB23DA] rounded-full text-white text-[8px] flex items-center justify-center">128+</div>
-              {/* <div className="w-6 h-6 bg-[url('/user1.png')] bg-cover rounded-full" />
-              <div className="w-6 h-6 bg-[url('/user2.png')] bg-cover rounded-full" />
-              <div className="w-6 h-6 bg-[url('/user3.png')] bg-cover rounded-full" /> */}
             </div>
           </div>
         </div>
