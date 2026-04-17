@@ -111,15 +111,15 @@ const SalonForm = () => {
         throw new Error("Passwords do not match");
       }
 
-      const res = await fetch("/api/auth/o_signup", {
+      const res = await fetch("http://localhost:3000/api/auth/signup/owner", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           salonName,
-          fullname,       // unified naming
+          name: fullname,   
           address,
           email,
-          phone,
+          phoneNumber: phone,
           barbers,
           password
         }),
