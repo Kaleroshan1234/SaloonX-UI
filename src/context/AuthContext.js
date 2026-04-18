@@ -19,13 +19,6 @@ export function AuthProvider({ children }) {
         console.error("Invalid token", err);
         localStorage.removeItem("token");
       }
-    } else {
-      // ✅ MOCK LOGIN: Automatically log in as an owner for development without backend
-      setUser({
-        email: "owner@barberx.com",
-        role: "owner",
-        name: "Test Owner"
-      });
     }
     setLoading(false);
   }, []);
