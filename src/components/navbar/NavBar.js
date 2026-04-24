@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, FaSearch} from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LogOut, User } from "lucide-react";
 import { useRouter } from 'next/router';
-import LoginModal from '../signup_login/Login';
+import AuthPopup from '../signup_login/AuthPopup';
 import ProfileDropdown from "./ProfileDropdown";
 import { clearSession } from '@/lib/session';
 import { useAuth } from "@/context/AuthContext";
@@ -22,7 +22,7 @@ const routes = {
 const NavBar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
-  const [showLogin, setShowLogin] = useState(false);
+  const [authMode, setAuthMode] = useState(null);
   const [activeTab, setActiveTab] = useState('Services');
   
   const [open, setOpen] = useState(false);
@@ -54,7 +54,7 @@ const NavBar = () => {
 
   return (
     <nav className="w-full bg-white shadow-md px-4 sm:px-6 lg:px-[3vw] py-4 sm:py-6 flex justify-between relative z-50 sticky top-0">
-      <LoginModal isOpen={showLogin} onClose={() => setShowLogin(false)} />
+      <AuthPopup mode={authMode} onClose={setAuthMode} />
       
       {/* Left Section: Hamburger + Logo */}
       <div className="flex items-center">
@@ -155,7 +155,7 @@ const NavBar = () => {
               <motion.button
                 whileTap={{ scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 300 }}
-                onClick={() => setShowLogin(!showLogin)}
+                onClick={() => setAuthMode("login")}
                 // onClick={() => router.push('/login')}
                 className="hidden md:flex items-center justify-center h-[43px]  px-6  bg-white text-purple-600 font-bold rounded-[8px] font-bold text-[14px] hover:opacity-90 transition"
               >

@@ -1,9 +1,9 @@
 'use client';
 import Image from 'next/image';
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { motion } from "framer-motion";
-import { saveSession } from "@/lib/session";
+import axios from "axios";
 
 const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -12,33 +12,135 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail]     = useState("");
   const [phone, setPhone]     = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
   const [password, setPassword] = useState("");
-  const role = "customer"; // fixed for this popup
   const [error, setError]   = useState("");
+  const [success, setSuccess] = useState("");
+  const [role, setRole] = useState("customer");
+  const [address, setAddress] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [profilePicture, setProfilePicture] = useState(null);
+  const [backgroundPicture, setBackgroundPicture] = useState(null);
+
+  // Load saved data from localStorage on mount
+  useEffect(() => {
+    const savedData = localStorage.getItem('signupModalForm');
+    if (savedData) {
+      const data = JSON.parse(savedData);
+      setFullName(data.fullName || "");
+      setEmail(data.email || "");
+      setPhone(data.phone || "");
+      setPassword(data.password || "");
+      setRole(data.role || "customer");
+      setAddress(data.address || "");
+      setDateOfBirth(data.dateOfBirth || "");
+      setOtp(data.otp || "");
+    }
+  }, []);
+
+  // Save data to localStorage whenever text fields change
+  useEffect(() => {
+    const dataToSave = {
+      fullName,
+      email,
+      phone,
+      password,
+      role,
+      address,
+      dateOfBirth,
+      otp
+    };
+    localStorage.setItem('signupModalForm', JSON.stringify(dataToSave));
+  }, [fullName, email, phone, password, role, address, dateOfBirth, otp]);
+  const handleSendOtp = async () => {
+    if (!fullName || !email || !password || !phone || (role === 'owner' && (!address || !dateOfBirth || !profilePicture || !backgroundPicture))) {
+      setError("Please fill all required fields first");
+      return;
+    }
+
+    setError("");
+    setSendingOtp(true);
+
+    try {
+      if (role === 'owner') {
+        const formData = new FormData();
+        formData.append('name', fullName);
+        formData.append('email', email);
+        formData.append('password', password);
+        formData.append('phone_number', phone);
+        formData.append('address', address);
+        formData.append('dob', dateOfBirth);
+        formData.append('profile', profilePicture);
+        formData.append('background', backgroundPicture);
+        const res = await axios.post("http://localhost:5000/api/owner/register-owner", formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        if (res.status === 200) {
+          setOtpSent(true);
+          setError("");
+        }
+      } else {
+        const payload = {
+          name: fullName,
+          email: email,
+          password: password,
+          phone_number: phone
+        };
+        const res = await axios.post(
+          "http://localhost:5000/api/auth/register",
+          payload
+        );
+        if (res.status === 200) {
+          setOtpSent(true);
+          setError("");
+        }
+      }
+    } catch (error) {
+      setError(error.response?.data?.message || "Failed to send OTP");
+    } finally {
+      setSendingOtp(false);
+    }
+  };
 
   const handleSignup = async (e) => {
     e.preventDefault();
     setError("");
 
+    if (!otp) {
+      setError("Please enter the OTP");
+      return;
+    }
+
     try {
-      const res = await fetch("http://localhost:3000/api/auth/signup/customer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: fullName, email, phone, password, role })
-      });
-      const data = await res.json();
+      const payload = {
+        email: email,
+        otp: otp
+      };
+      const url = role === 'owner' ? "http://localhost:5000/api/owner/verify-owner-otp" : "http://localhost:5000/api/auth/verify-otp";
+      
+      const res = await axios.post(url, payload);
 
-      if (!res.ok) {
-        setError(data.error || "Signup failed");
-        return;
+      if (res.status === 200 || res.status === 201) {
+        // OTP verified successfully - show success message
+        setSuccess("Registration successful! Redirecting to login...");
+        // Switch to login after 2 seconds
+        setTimeout(() => {
+          switchToLogin();
+        }, 2000);
       }
-
-      onClose();
-    } catch (err) {
-      setError("Something went wrong");
+    } catch (error) {
+      setError(
+        error.response?.data?.message || 
+        "OTP verification failed"
+      );
     }
   };
 
+       
+ 
+  
   if (!isOpen) return null;
 
   return (
@@ -52,7 +154,13 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
       >
         {/* Form Side */}
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
-          <h2 className="text-center text-3xl font-semibold text-gray-700 mb-6">Signup</h2>
+          <h2 className="text-center text-3xl font-semibold text-gray-700 mb-6">{role === 'owner' ? 'Owner' : 'Customer'} Signup</h2>
+
+          <div className="text-center mb-4">
+            <button onClick={() => setRole(role === 'owner' ? 'customer' : 'owner')} className="text-purple-600 underline">
+              Switch to {role === 'owner' ? 'Customer' : 'Owner'} Signup
+            </button>
+          </div>
 
           <form className="space-y-4" onSubmit={handleSignup}>
             <input
@@ -63,21 +171,39 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
               className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
               required
             />
-            <input
-              type="email"
-              placeholder="E-mail Address *"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+
+            {role === 'owner' && <input
+              type="text"
+              placeholder="Address *"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
               className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
               required
-            />
+            />}
+            <div className="flex gap-3 items-center">
+              <input
+                type="email"
+                placeholder="E-mail Address *"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="flex-1 border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                required
+              />
+              <button
+                type="button"
+                onClick={handleSendOtp}
+                className="flex-shrink-0 h-10 px-4 bg-[#BB23DA] text-white rounded-md hover:opacity-90 transition"
+              >
+                {sendingOtp ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+              </button>
+            </div>
 
-            <div className="flex gap-3">
+            <div className="flex gap-3 items-center">
               <input
                 type="text"
                 value="+91"
                 disabled
-                className="w-11 border border-gray-300 text-black rounded-md h-10 px-2 bg-gray-100"
+                className="w-16 border border-gray-300 text-black rounded-md h-10 px-2 bg-gray-100"
               />
               <input
                 type="text"
@@ -88,6 +214,49 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
                 required
               />
             </div>
+
+            <div>
+              <input
+                type="text"
+                placeholder="Enter OTP *"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                required
+              />
+            </div>
+
+            {role === 'owner' && <input
+              type="date"
+              placeholder="Date of Birth *"
+              value={dateOfBirth}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+              className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
+              required
+            />}
+
+            {role === 'owner' && <div className='flex justify-between gap-2'>
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Profile Picture *</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setProfilePicture(e.target.files[0])}
+                  className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                  required
+                />
+              </div>
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Background Picture *</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setBackgroundPicture(e.target.files[0])}
+                  className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                  required
+                />
+              </div>
+            </div>}
 
             <div className="relative">
               <input
@@ -108,6 +277,8 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
             </div>
 
             {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+
+            {success && <p className="text-green-500 text-sm text-center font-semibold">{success}</p>}
 
             <button
               type="submit"

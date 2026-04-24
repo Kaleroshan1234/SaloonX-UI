@@ -4,7 +4,7 @@ import { AuthProvider } from "@/context/AuthContext";
 
 export default function App({ Component, pageProps }) {
   return (
-    <AuthProvider user={pageProps.user || null}>
+    <AuthProvider initialUser={pageProps.user || null}>
       <Component {...pageProps} />
     </AuthProvider>
   );

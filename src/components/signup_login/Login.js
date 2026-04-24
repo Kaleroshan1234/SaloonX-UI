@@ -4,16 +4,19 @@ import { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { motion } from "framer-motion";
 import { useRouter } from "next/router";
+import axios from "axios";
 import { saveSession } from "@/lib/session";
-import { usePathname } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 
 const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
   const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
+  const { setUser } = useAuth();
+  const [showPassword, setShowPassword] = useState(true);
   const [identifier, setIdentifier] = useState(''); // email OR phone
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const pathname = usePathname();
+  const [role, setRole] = useState("customer");
+  const pathname = router.pathname;
 
   if (!isOpen) return null;
 
@@ -21,26 +24,32 @@ const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
     e.preventDefault();
     setError("");
 
-    const res = await fetch('http://localhost:3000/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: identifier, password }),
-    });
+    try {
+      const url = role === 'owner' ? "http://localhost:5000/api/owner/login-owner" : "http://localhost:5000/api/auth/login";
+      const res = await axios.post(url, {
+        email: identifier,
+        password: password,
+      });
 
-    const data = await res.json();
+      const data = res.data;
 
-    if (res.ok) {
-      saveSession({ token: data.token, role: data.user.role, phone: data.user.phone });
+      saveSession({
+        token: data.token,
+        role: data.user.role,
+        phone: data.user.phone_number,
+        email: data.user.email,
+      });
 
+      setUser(data.user);
       onClose();
+
       if (data.user.role === 'owner') {
-        router.reload();
-      } else if(data.user.role === 'customer'|| (data.user.role === 'customer' && pathname === '/')) {
-        router.push('/');
-        router.reload();
+        await router.replace('/ownr_dashboard');
+      } else {
+        await router.replace('/');
       }
-    } else {
-      setError(data.error || "Login failed");
+    } catch (error) {
+      setError(error.response?.data?.message || "Login failed");
     }
   };
 
@@ -55,7 +64,13 @@ const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
       >
         {/* Form Side */}
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
-          <h2 className="text-center text-3xl font-semibold text-gray-700 mb-12">Login</h2>
+          <h2 className="text-center text-3xl font-semibold text-gray-700 mb-12">{role === 'owner' ? 'Owner' : 'Customer'} Login</h2>
+
+          <div className="text-center mb-4">
+            <button onClick={() => setRole(role === 'owner' ? 'customer' : 'owner')} className="text-purple-600 underline">
+              Switch to {role === 'owner' ? 'Customer' : 'Owner'} Login
+            </button>
+          </div>
           <form onSubmit={handleLogin} className="space-y-8">
             {/* <select
               value={role}

@@ -29,7 +29,7 @@ const SalonListSection = () => {
     {
       name: "Luxe Cuts",
       location: "Main Market, Near Central Park",
-      rating: 4.2,
+      rating: 4.2,                              
       reviews: 105,
       image: "/images/img.png",
       reviewers: [

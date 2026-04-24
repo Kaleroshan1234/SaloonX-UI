@@ -1,27 +1,31 @@
 // context/AuthContext.js
 import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/router";
-import { jwtDecode } from "jwt-decode";  // ✅ fix here
+import { getSession } from "@/lib/session";
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+export function AuthProvider({ children, initialUser = null }) {
+  const [user, setUser] = useState(initialUser);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token"); 
-    if (token) {
-      try {
-        const decoded = jwtDecode(token); // { email, role, mob }
-        setUser(decoded);
-      } catch (err) {
-        console.error("Invalid token", err);
-        localStorage.removeItem("token");
-      }
+    if (initialUser) {
+      setUser(initialUser);
+      setLoading(false);
+      return;
+    }
+
+    if (typeof window === "undefined") {
+      setLoading(false);
+      return;
+    }
+
+    const session = getSession();
+    if (session.token) {
+      setUser(session);
     }
     setLoading(false);
-  }, []);
+  }, [initialUser]);
 
   return (
     <AuthContext.Provider value={{ user, setUser, loading }}>

@@ -1,8 +1,9 @@
 "use client";
 
 import Image from 'next/image';
-import { act, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FaTrash } from 'react-icons/fa';
+import axios from 'axios';
 
 const defaultTaglines = [
   "Style your look",
@@ -11,20 +12,24 @@ const defaultTaglines = [
   "Beauty that lasts",
 ];
 
-function TagInput({ label, initialTags }) {
+function TagInput({ label, initialTags, onTagsChange }) {
   const [tags, setTags] = useState(initialTags);
   const [inputValue, setInputValue] = useState('');
 
   const handleAddTag = (e) => {
     if (e.key === 'Enter' && inputValue.trim() !== '') {
       e.preventDefault();
-      setTags([...tags, inputValue.trim()]);
+      const newTags = [...tags, inputValue.trim()];
+      setTags(newTags);
       setInputValue('');
+      if (onTagsChange) onTagsChange(newTags);
     }
   };
 
   const handleRemoveTag = (indexToRemove) => {
-    setTags(tags.filter((_, index) => index !== indexToRemove));
+    const newTags = tags.filter((_, index) => index !== indexToRemove);
+    setTags(newTags);
+    if (onTagsChange) onTagsChange(newTags);
   };
 
   return (
@@ -53,32 +58,251 @@ function TagInput({ label, initialTags }) {
 }
 
 export default function ProfilePage() {
-  const [status, setStatus] = useState('Open');
+  const [status, setStatus] = useState('open');
   const [activeTab, setActiveTab] = useState('Edit Profile');
   const [photos, setPhotos] = useState(["/banner.jpg", "/banner.jpg", "/banner.jpg", "/banner.jpg"]);
+  const [salonName, setSalonName] = useState('');
+  const [address, setAddress] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone_number, setPhone_number] = useState('');
+  const [aboutSalon, setAboutSalon] = useState('');
+  const [barber_names, setBarber_names] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState(''); // 'success' or 'error'
 
-     const [services, setServices] = useState([
-    {
-      id: 1,
-      name: "Haircut",
-      rate: "cost",
-      tagline: "Style your look",
-      image: "/images/man-barbershop-salon-doing-haircut-beard-trim.png",
-      editing: false,
-      customTagline: "",
-    },
-    {
-      id: 2,
-      name: "Massage",
-      rate: "cost",
-      tagline: "Relax and refresh",
-      image: "/images/services/s7.jpg",
-      editing: false,
-      customTagline: "",
-    },
-  ]);
-  
+  // New service form state
+  const [showAddServiceForm, setShowAddServiceForm] = useState(false);
+  const [newServiceName, setNewServiceName] = useState('');
+  const [newServicePrice, setNewServicePrice] = useState('');
+  const [newServiceImage, setNewServiceImage] = useState(null);
+  const [newServiceImagePreview, setNewServiceImagePreview] = useState('');
+
+  // Auto-dismiss success message after 3 seconds
+  useEffect(() => {
+    if (message && messageType === 'success') {
+      const timer = setTimeout(() => {
+        setMessage('');
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [message, messageType]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setMessage('No authentication token found. Please login again.');
+        setMessageType('error');
+        setLoading(false);
+        return;
+      }
+
+      console.log('Token:', token.substring(0, 20) + '...'); // Debug token
+      console.log('Request body:', {
+        salonName: salonName.trim(),
+        address: address.trim(),
+        email: email.trim(),
+        phone_number: phone_number.trim(),
+        barber_names,
+        aboutSalon: aboutSalon.trim(),
+        salonStatus: status
+      });
+
+      const response = await axios.put(
+        "http://localhost:5000/api/owner/update-profile",
+        {
+          salonName: salonName.trim(),
+          address: address.trim(),
+          email: email.trim(),
+          phone_number: phone_number.trim(),
+          barber_names,
+          aboutSalon: aboutSalon.trim(),
+          salonStatus: status
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      // Reset form fields on successful update
+      setSalonName('');
+      setAddress('');
+      setEmail('');
+      setPhone_number('');
+      setAboutSalon('');
+      setBarber_names([]);
+      setStatus('open');
+
+      setMessage('update successfully');
+      setMessageType('success');
+      console.log('Profile updated:', response.data);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      console.error('Error status:', error.response?.status);
+      console.error('Error data:', error.response?.data);
+      
+      if (error.response?.status === 404) {
+        setMessage('API endpoint not found. Please check your backend server is running.');
+      } else if (error.response?.status === 401) {
+        setMessage('Authentication failed. Please login again.');
+      } else {
+        setMessage(error.response?.data?.message || 'Failed to update profile. Please try again.');
+      }
+      setMessageType('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateService = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setMessage('No authentication token found. Please login again.');
+        setMessageType('error');
+        setLoading(false);
+        return;
+      }
+
+      if (!newServiceName.trim() || !newServicePrice || !newServiceImage) {
+        setMessage('Please fill all fields and select an image.');
+        setMessageType('error');
+        setLoading(false);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('name', newServiceName.trim());
+      formData.append('price', parseFloat(newServicePrice));
+      formData.append('serviceImg', newServiceImage);
+
+      console.log('Creating service:', {
+        name: newServiceName.trim(),
+        price: parseFloat(newServicePrice),
+        image: newServiceImage.name
+      });
+
+      const response = await axios.post(
+        "http://localhost:5000/api/service/create-service",
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'multipart/form-data'
+          }
+        }
+      );
+
+      // Add the new service to local state
+      const newService = {
+        id: response.data.service.id,
+        name: response.data.service.name,
+        rate: response.data.service.price.toString(),
+        tagline: "add tagline here",
+        image: response.data.service.serviceImg,
+        editing: false,
+        customTagline: "",
+      };
+
+      setServices(prev => [...prev, newService]);
+
+      // Reset form
+      setNewServiceName('');
+      setNewServicePrice('');
+      setNewServiceImage(null);
+      setNewServiceImagePreview('');
+      setShowAddServiceForm(false);
+
+      setMessage('Service created successfully!');
+      setMessageType('success');
+      console.log('Service created:', response.data);
+    } catch (error) {
+      console.error('Error creating service:', error);
+      console.error('Error status:', error.response?.status);
+      console.error('Error data:', error.response?.data);
+      
+      if (error.response?.status === 404) {
+        setMessage('API endpoint not found. Please check your backend server is running.');
+      } else if (error.response?.status === 401) {
+        setMessage('Authentication failed. Please login again.');
+      } else {
+        setMessage(error.response?.data?.message || 'Failed to create service. Please try again.');
+      }
+      setMessageType('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setNewServiceImage(file);
+      setNewServiceImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const [services, setServices] = useState([]);
   const [activeService, setActiveService] = useState(null);
+  const [servicesLoading, setServicesLoading] = useState(false);
+
+  // Fetch services from API
+  const fetchServices = async () => {
+    setServicesLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        console.error('No authentication token found');
+        return;
+      }
+
+      const response = await axios.get(
+        "http://localhost:5000/api/service/get-services",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          }
+        }
+      );
+
+      // Map API response to frontend structure
+      const mappedServices = response.data.services.map((service) => ({
+        id: service.id,
+        name: service.name,
+        rate: service.price,
+        tagline: "Style your look", // Default tagline since API doesn't have it
+        image: service.serviceImg,
+        editing: false,
+        customTagline: "",
+      }));
+
+      setServices(mappedServices);
+      console.log('Services fetched:', mappedServices);
+    } catch (error) {
+      console.error('Error fetching services:', error);
+    } finally {
+      setServicesLoading(false);
+    }
+  };
+
+  // Fetch services when "Your Services" tab is active
+  useEffect(() => {
+    if (activeTab === 'Your Services') {
+      fetchServices();
+    }
+  }, [activeTab]);
 
 
   const toggleEdit = (id) => {
@@ -96,33 +320,6 @@ export default function ProfilePage() {
       )
     );
   };
-
-  const addService = () => {
-    const id = Date.now();
-    
-    setServices((prev) => 
-      prev.map((s) => 
-        s.id === activeService ? { ...s, editing: false} : s
-      )
-    );
-
-    setServices((prev) => [
-      ...prev,
-      {
-        id: id,
-        name: "Service Name",
-        rate: "cost",
-        tagline: "add tagline here",
-        image: "/images/services/s11.jpg",
-        editing: true,
-        customTagline: "",
-      },
-    ]);
-    if (window.innerWidth < 768) {
-      setActiveService(id);
-    }
-  };
-
 
   return (
     <div className="bg-white text-white min-h-screen">
@@ -179,12 +376,24 @@ export default function ProfilePage() {
           <div className="w-full max-w-screen-md mx-auto relative lg:left-[-200px] px-4 ">
             <h2 className="text-xl font-poppins mb-4 mt-16">Edit Profile</h2>
 
-            <form className="space-y-4">
+            {message && (
+              <div className={`mb-4 p-2 rounded-lg border-2 ${
+                messageType === 'success' 
+                  ? 'bg-green-50 text-green-800 border-green-300 text-sm font-normal' 
+                  : 'bg-red-50 text-red-800 border-red-300 font-medium'
+              }`}>
+                {message}
+              </div>
+            )}
+
+            <form className="space-y-4" onSubmit={handleSubmit}>
               <div>
                 <label className="block text-sm font-poppins mb-1">Salon Name</label>
                 <input
                   type="text"
-                  className="w-full lg:w-[1100px] border px-4 py-2 rounded bg-gray-50 border border-gray-300"
+                  value={salonName}
+                  onChange={(e) => setSalonName(e.target.value)}
+                  className="w-full lg:w-[1100px] border px-4 py-2 rounded bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
                 />
               </div>
 
@@ -192,7 +401,9 @@ export default function ProfilePage() {
                 <label className="block text-sm font-poppins mb-1">Address</label>
                 <input
                   type="text"
-                  className="w-full lg:w-[1100px] border px-4 py-2 rounded  bg-gray-50 border border-gray-300"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full lg:w-[1100px] border px-4 py-2 rounded bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
                 />
               </div>
 
@@ -200,36 +411,44 @@ export default function ProfilePage() {
                 <label className="block text-sm font-poppins mb-1">Email</label>
                 <input
                   type="email"
-                  className="w-full lg:w-[1100px] border px-4 py-2 rounded  bg-gray-50 border border-gray-300"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full lg:w-[1100px] border px-4 py-2 rounded bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
                 />
               </div>
+             
+             
 
               <div>
                 <label className="block text-sm font-poppins mb-1">Phone Number</label>
                 <div className="w-full lg:w-[1100px]">
                   <div className="flex flex-row gap-2">
-                    <span className="px-4 py-2 border rounded bg-gray-100 text-center w-auto">
+                    <span className="px-4 py-2 border rounded bg-gray-100 text-center w-auto text-gray-700">
                       +91
                     </span>
                     <input
                       type="tel"
-                      className="border px-4 py-2 rounded flex-1 w-full  bg-gray-50 border border-gray-300"
+                      value={phone_number}
+                      onChange={(e) => setPhone_number(e.target.value)}
+                      className="border px-4 py-2 rounded flex-1 w-full bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
                     />
                   </div>
                 </div>
               </div>
-
-              <TagInput label="Barbers" initialTags={['Barber 1', 'Barber 2', 'Barber 3', 'Barber 4', 'Barber 5']} />
+              <TagInput label="Barbers" initialTags={barber_names} onTagsChange={setBarber_names} />
               <TagInput label="Timing" initialTags={['10:00 AM', '12:00 PM', '01:00 PM', '03:00 PM']} />
               <TagInput label="Services" initialTags={['Hair Cut', 'Beard Trim', 'Hair Curl', 'Hair Spa', 'Hair Straightening']} />
 
               <div>
                 <label className="block text-sm font-poppins mb-1">About Salon</label>
-                <div className="border p-4 bg-gray-50 text-gray-700 rounded-md text-sm">
-                  A beauty salon is an establishment that offers a variety of cosmetic treatments and cosmetic services for men and women.
-
-                  Beauty salons may offer a variety of services including professional hair cutting and styling, manicures and pedicures, and often cosmetics, makeup and makeovers.
-                </div>
+                <input 
+                  type="text" 
+                  name="aboutSalon" 
+                  id="" 
+                  value={aboutSalon} 
+                  onChange={(e) => setAboutSalon(e.target.value)} 
+                  className="w-full lg:w-[1100px] border px-4 py-2 rounded bg-gray-50 border border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
+                />
               </div>
 
               <div>
@@ -239,9 +458,9 @@ export default function ProfilePage() {
                     <input
                       type="radio"
                       name="status"
-                      value="Open"
-                      checked={status === 'Open'}
-                      onChange={() => setStatus('Open')}
+                      value="open"
+                      checked={status === 'open'}
+                      onChange={() => setStatus('open')}
                     />
                     <span>Open</span>
                   </label>
@@ -249,9 +468,9 @@ export default function ProfilePage() {
                     <input
                       type="radio"
                       name="status"
-                      value="Close"
-                      checked={status === 'Close'}
-                      onChange={() => setStatus('Close')}
+                      value="closed"
+                      checked={status === 'closed'}
+                      onChange={() => setStatus('closed')}
                       
                     />
                     <span>Close</span>
@@ -259,6 +478,15 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+
+               <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-10 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-md mt-2 text-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Updating...' : 'Submit'}
+            </button>
+          
               
             </form>
           </div>
@@ -320,19 +548,6 @@ export default function ProfilePage() {
                   <span className="text-[#BB23DA] font-semibold">
                     Add More Images +
                   </span>
-                  <input
-                    id="file-upload"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      const newPhotos = Array.from(e.target.files).map((file) =>
-                        URL.createObjectURL(file)
-                      );
-                      setPhotos((prev) => [...prev, ...newPhotos]);
-                    }}
-                  />
                 </label>
               </div>
             </div>
@@ -508,7 +723,7 @@ export default function ProfilePage() {
 
           {/* Add new service card */}
           <div
-            onClick={addService}
+            onClick={() => setShowAddServiceForm(true)}
             className="aspect-[4/3] p-8 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-2xl bg-white hover:bg-gray-50 transition cursor-pointer"
           >
             <svg
@@ -529,6 +744,117 @@ export default function ProfilePage() {
           </div>
 
         </section>
+      )}
+
+      {/* Add Service Modal/Form */}
+      {showAddServiceForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Add New Service</h3>
+              <button
+                onClick={() => {
+                  setShowAddServiceForm(false);
+                  setNewServiceName('');
+                  setNewServicePrice('');
+                  setNewServiceImage(null);
+                  setNewServiceImagePreview('');
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateService} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Service Name</label>
+                <input
+                  type="text"
+                  value={newServiceName}
+                  onChange={(e) => setNewServiceName(e.target.value)}
+                  className="w-full border px-3 py-2 rounded-md bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
+                  placeholder="Enter service name"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+                <input
+                  type="number"
+                  value={newServicePrice}
+                  onChange={(e) => setNewServicePrice(e.target.value)}
+                  className="w-full border px-3 py-2 rounded-md bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
+                  placeholder="Enter price"
+                  min="0"
+                  step="0.01"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Service Image</label>
+                <div className="flex items-center space-x-4">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                    id="service-image-upload"
+                    required
+                  />
+                  <label
+                    htmlFor="service-image-upload"
+                    className="flex items-center justify-center w-20 h-20 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-[#BB23DA] transition-colors"
+                  >
+                    {newServiceImagePreview ? (
+                      <img
+                        src={newServiceImagePreview}
+                        alt="Preview"
+                        className="w-full h-full object-cover rounded-lg"
+                      />
+                    ) : (
+                      <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path>
+                      </svg>
+                    )}
+                  </label>
+                  <div className="flex-1">
+                    <p className="text-sm text-gray-600">
+                      {newServiceImage ? newServiceImage.name : 'Click to upload image'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddServiceForm(false);
+                    setNewServiceName('');
+                    setNewServicePrice('');
+                    setNewServiceImage(null);
+                    setNewServiceImagePreview('');
+                  }}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-md hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Creating...' : 'Create Service'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
     </div>

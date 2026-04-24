@@ -59,7 +59,7 @@ export default function Hero() {
           >
             {carouselImages.map((src, idx) => (
               <div key={idx} className="w-[100%] h-[100%] relative shrink-0">
-                <img src={src} alt={`carousel-${idx}`} fill className="object-cover rounded-[16px]" />
+                <Image src={src} alt={`carousel-${idx}`} fill className="object-cover rounded-[16px]" />
               </div>
             ))}
           </div>
