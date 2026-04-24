@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/router";
 import Popup from "./GetListedPopup";
+import { useAuth } from "@/context/AuthContext";
+import { saveSession } from "@/lib/session";
 
 // Tag Input Component
 function TagInput({ label, initialTags, onChange }) {
@@ -89,14 +92,21 @@ function TagInput({ label, initialTags, onChange }) {
 // }
 
 const SalonForm = () => {
+  const router = useRouter();
+  const { setUser } = useAuth();
   const [salonName, setSalonName] = useState("");
   const [fullname, setFullname] = useState("");
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [dob, setDob] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [barbers, setBarbers] = useState(["Barber 1", "Barber 2"]);
+  const [profileImg, setProfileImg] = useState(null);
+  const [backgroundImg, setBackgroundImg] = useState(null);
+  const [otp, setOtp] = useState("");
+  const [isOtpSent, setIsOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPopup, setShowPopup] = useState(false);
@@ -111,23 +121,63 @@ const SalonForm = () => {
         throw new Error("Passwords do not match");
       }
 
-      const res = await fetch("http://localhost:3000/api/auth/signup/owner", {
+      const formData = new FormData();
+      formData.append("name", fullname);
+      formData.append("email", email);
+      formData.append("phone_number", phone);
+      formData.append("address", address);
+      formData.append("password", password);
+      formData.append("dob", dob || "2000-01-01");
+      formData.append("salonName", salonName);
+      formData.append("barber_names", barbers);
+      
+      if (profileImg) formData.append("profile", profileImg);
+      if (backgroundImg) formData.append("background", backgroundImg);
+
+      const res = await fetch("http://localhost:5000/api/owner/register-owner", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          salonName,
-          name: fullname,   
-          address,
-          email,
-          phoneNumber: phone,
-          barbers,
-          password
-        }),
+        body: formData,
       });
 
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.message || "Signup failed");
+
+      setIsOtpSent(true);
+      alert("OTP sent to your email!");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch("http://localhost:5000/api/owner/verify-owner-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || "OTP verification failed");
+
+      // Save session
+      saveSession({
+        token: data.token,
+        role: 'owner',
+        phone: data.owner?.phone_number,
+        email: data.owner?.email,
+      });
+
+      // Update global auth state
+      setUser(data.owner);
 
       setShowPopup(true);
     } catch (err) {
@@ -338,6 +388,19 @@ const SalonForm = () => {
               className="flex-1 border border-gray-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none"
             />
           </div>
+
+          {/* DOB */}
+          <div className="mb-[3vh]">
+              <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh]">
+              Date of Birth*
+              </label>
+              <input
+              type="date"
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              className="w-full border border-gray-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none"
+              />
+          </div>
           
           {/* Password */}
           <div className="mb-[3vh]">
@@ -384,15 +447,56 @@ const SalonForm = () => {
          
           {/* Upload Section */}
           <div className="mb-[4vh] p-[4vw] md:p-[3vw] border border-gray-400 rounded-lg bg-gray-50 flex flex-col items-center">
+            <div className="flex gap-4 mb-4">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 mb-1">Profile Image</p>
+                <input 
+                  type="file" 
+                  onChange={(e) => setProfileImg(e.target.files[0])}
+                  className="text-xs"
+                />
+              </div>
+              <div className="text-center">
+                <p className="text-xs text-gray-500 mb-1">Background Image</p>
+                <input 
+                  type="file" 
+                  onChange={(e) => setBackgroundImg(e.target.files[0])}
+                  className="text-xs"
+                />
+              </div>
+            </div>
             <img
               src="/Group.png"
               alt="Barber Shop"
               className="w-[12vw] object-cover mb-[5vw]"
               />
-            <button className="px-[4vw] py-[1vh] bg-gradient-to-r from-purple-600 to-pink-500 text-white rounded-full text-[2.4vw] md:text-[1.5vw] font-semibold">
-            + Add Salon Images
-            </button>
           </div>
+
+          {/* OTP Section */}
+          {isOtpSent && (
+            <div className="mb-[3vh] p-4 bg-purple-50 border border-purple-200 rounded-lg">
+              <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh] font-bold">
+                Enter OTP* (Sent to your email)
+              </label>
+              <div className="flex gap-4">
+                <input
+                  type="text"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="123456"
+                  className="flex-1 border border-purple-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerifyOtp}
+                  disabled={loading}
+                  className="px-6 py-2 bg-purple-600 text-white font-bold rounded-md"
+                >
+                  {loading ? "Verifying..." : "Verify OTP"}
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Buttons */}
           <div className="flex justify-center gap-4">
@@ -414,7 +518,7 @@ const SalonForm = () => {
         </form>
         {/* FORM END */}
       </div>
-      <Popup isOpen={showPopup} onClose={() => setShowPopup(false)} />
+      <Popup isOpen={showPopup} onClose={() => router.push('/admin_panel')} />
     </section>
   );
 };

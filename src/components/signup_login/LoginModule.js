@@ -32,12 +32,14 @@ export default function LoginPage() {
         role: data.user.role,
         phone: data.user.phone_number,
         email: data.user.email,
+        name: data.user.name,
+        profile_image: data.user.profile_image
       });
 
       setUser(data.user);
 
       if (data.user.role === 'owner') {
-        await router.replace('/ownr_dashboard');
+        await router.replace('/admin_panel');
       } else {
         await router.replace('/');
       }
@@ -180,7 +182,7 @@ function MobileLoginModule() {
       setUser(data.user);
 
       if (data.user.role === 'owner') {
-        await router.replace('/ownr_dashboard');
+        await router.replace('/admin_panel');
       } else {
         await router.replace('/');
       }

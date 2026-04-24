@@ -4,8 +4,11 @@ import { useState, useEffect } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { motion } from "framer-motion";
 import axios from "axios";
+import { useAuth } from "@/context/AuthContext";
+import { saveSession } from "@/lib/session";
 
 const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
+  const { setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
 
   // NEW: controlled fields
@@ -55,8 +58,25 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
     localStorage.setItem('signupModalForm', JSON.stringify(dataToSave));
   }, [fullName, email, phone, password, role, address, dateOfBirth, otp]);
   const handleSendOtp = async () => {
-    if (!fullName || !email || !password || !phone || (role === 'owner' && (!address || !dateOfBirth || !profilePicture || !backgroundPicture))) {
-      setError("Please fill all required fields first");
+    const missingFields = [];
+    if (role === 'owner') {
+      if (!fullName) missingFields.push("Full Name");
+      if (!email) missingFields.push("Email");
+      if (!password) missingFields.push("Password");
+      if (!phone) missingFields.push("Phone Number");
+      if (!address) missingFields.push("Address");
+      if (!dateOfBirth) missingFields.push("Date of Birth");
+      if (!profilePicture) missingFields.push("Profile Picture");
+      if (!backgroundPicture) missingFields.push("Background Picture");
+    } else {
+      if (!fullName) missingFields.push("Full Name");
+      if (!email) missingFields.push("Email");
+      if (!password) missingFields.push("Password");
+      if (!phone) missingFields.push("Phone Number");
+    }
+
+    if (missingFields.length > 0) {
+      setError(`Please fill the following required fields: ${missingFields.join(", ")}`);
       return;
     }
 
@@ -123,11 +143,25 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
       const res = await axios.post(url, payload);
 
       if (res.status === 200 || res.status === 201) {
+        const data = res.data;
+        
+        // Save session
+        saveSession({
+          token: data.token,
+          role: data.user?.role || (role === 'owner' ? 'owner' : 'customer'),
+          phone: data.user?.phone_number || data.owner?.phone_number,
+          email: data.user?.email || data.owner?.email,
+        });
+
+        // Update global auth state
+        setUser(data.user || data.owner);
+
         // OTP verified successfully - show success message
-        setSuccess("Registration successful! Redirecting to login...");
-        // Switch to login after 2 seconds
+        setSuccess("Registration successful! Redirecting...");
+        
+        // Close modal after delay
         setTimeout(() => {
-          switchToLogin();
+          onClose();
         }, 2000);
       }
     } catch (error) {
@@ -299,17 +333,7 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
             </span>
           </div>
 
-          <div className="flex items-center my-4">
-            <hr className="flex-grow border-gray-300" />
-            <span className="px-3 text-[0.6rem] text-gray-500">Or continue with</span>
-            <hr className="flex-grow border-gray-300" />
-          </div>
 
-          <div className="flex justify-center space-x-6 mt-2">
-            <Image src="/fb.png" alt="Facebook" width={32} height={32} />
-            <Image src="/google.png" alt="Google" width={32} height={32} />
-            <Image src="/twitter.png" alt="Twitter" width={32} height={32} />
-          </div>
         </div>
 
         {/* Image Side */}

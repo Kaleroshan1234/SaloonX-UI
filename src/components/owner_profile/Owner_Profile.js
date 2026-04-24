@@ -2,24 +2,41 @@
 
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { FaTrash } from 'react-icons/fa';
+import { FaTrash, FaEdit } from 'react-icons/fa';
 import axios from 'axios';
+import { useAuth } from '@/context/AuthContext';
+import { saveSession } from '@/lib/session';
 
-const defaultTaglines = [
-  "Style your look",
-  "Relax and refresh",
-  "Glow every day",
-  "Beauty that lasts",
+const serviceCategories = [
+  "Haircut",
+  "Beard",
+  "Hair Spa",
+  "Straightening Or Curls",
 ];
 
 function TagInput({ label, initialTags, onTagsChange }) {
-  const [tags, setTags] = useState(initialTags);
+  const [tags, setTags] = useState(initialTags || []);
   const [inputValue, setInputValue] = useState('');
+
+  // Sync tags with initialTags when it changes (e.g. after fetch)
+  useEffect(() => {
+    if (initialTags) {
+      setTags(initialTags);
+    }
+  }, [initialTags]);
 
   const handleAddTag = (e) => {
     if (e.key === 'Enter' && inputValue.trim() !== '') {
       e.preventDefault();
-      const newTags = [...tags, inputValue.trim()];
+      const newTag = inputValue.trim();
+      
+      // Prevent duplicates (case-insensitive)
+      if (tags.some(tag => tag.toLowerCase() === newTag.toLowerCase())) {
+        alert(`${newTag} is already added!`);
+        return;
+      }
+
+      const newTags = [...tags, newTag];
       setTags(newTags);
       setInputValue('');
       if (onTagsChange) onTagsChange(newTags);
@@ -58,6 +75,7 @@ function TagInput({ label, initialTags, onTagsChange }) {
 }
 
 export default function ProfilePage() {
+  const { user, setUser } = useAuth();
   const [status, setStatus] = useState('open');
   const [activeTab, setActiveTab] = useState('Edit Profile');
   const [photos, setPhotos] = useState(["/banner.jpg", "/banner.jpg", "/banner.jpg", "/banner.jpg"]);
@@ -67,14 +85,21 @@ export default function ProfilePage() {
   const [phone_number, setPhone_number] = useState('');
   const [aboutSalon, setAboutSalon] = useState('');
   const [barber_names, setBarber_names] = useState([]);
+  const [ownerName, setOwnerName] = useState('Owner');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState(''); // 'success' or 'error'
+  const [profileImage, setProfileImage] = useState('/user.jpg');
+  const [backgroundImage, setBackgroundImage] = useState('/banner.jpg');
+  const [profileImageFile, setProfileImageFile] = useState(null);
+  const [backgroundImageFile, setBackgroundImageFile] = useState(null);
+  const [newSalonImages, setNewSalonImages] = useState([]);
 
   // New service form state
   const [showAddServiceForm, setShowAddServiceForm] = useState(false);
   const [newServiceName, setNewServiceName] = useState('');
   const [newServicePrice, setNewServicePrice] = useState('');
+  const [newServiceCategory, setNewServiceCategory] = useState('Haircut');
   const [newServiceImage, setNewServiceImage] = useState(null);
   const [newServiceImagePreview, setNewServiceImagePreview] = useState('');
 
@@ -87,63 +112,139 @@ export default function ProfilePage() {
       return () => clearTimeout(timer);
     }
   }, [message, messageType]);
+  
+  // Fetch owner profile on mount
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        const response = await axios.get("http://localhost:5000/api/owner/get-profile", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        const { owner } = response.data;
+        if (owner) {
+          setSalonName(owner.salonName || '');
+          setAddress(owner.address || '');
+          setEmail(owner.email || '');
+          setPhone_number(owner.phone_number || '');
+          setAboutSalon(owner.aboutSalon || '');
+          setBarber_names(owner.barber_names || []);
+          setStatus(owner.salonStatus || 'open');
+          setOwnerName(owner.name || 'Owner');
+          setProfileImage(owner.profile_image || '/user.jpg');
+          setBackgroundImage(owner.background_image || '/banner.jpg');
+          setPhotos(owner.saloonImg || []);
+
+          // Sync context and session storage with latest data from DB
+          if (user) {
+            const updatedUser = {
+              ...user,
+              name: owner.name,
+              profile_image: owner.profile_image
+            };
+            setUser(updatedUser);
+            saveSession(updatedUser);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching profile:", error);
+      }
+    };
+
+    fetchProfile();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log("Submit button clicked!");
     setLoading(true);
     setMessage('');
 
     try {
+      console.log("Current state variables:", {
+        salonName, address, email, phone_number, barber_names, aboutSalon, status, photos, newSalonImages
+      });
+
       const token = localStorage.getItem('token');
       if (!token) {
+        console.log("No token found");
         setMessage('No authentication token found. Please login again.');
         setMessageType('error');
         setLoading(false);
         return;
       }
 
-      console.log('Token:', token.substring(0, 20) + '...'); // Debug token
-      console.log('Request body:', {
-        salonName: salonName.trim(),
-        address: address.trim(),
-        email: email.trim(),
-        phone_number: phone_number.trim(),
-        barber_names,
-        aboutSalon: aboutSalon.trim(),
-        salonStatus: status
-      });
+      console.log("Building FormData...");
+      const formData = new FormData();
+      formData.append('salonName', salonName?.toString().trim() || '');
+      formData.append('address', address?.toString().trim() || '');
+      formData.append('email', email?.toString().trim() || '');
+      formData.append('phone_number', phone_number?.toString().trim() || '');
+      
+      if (Array.isArray(barber_names)) {
+        barber_names.forEach(name => formData.append('barber_names', name));
+      }
+      
+      formData.append('aboutSalon', aboutSalon?.toString().trim() || '');
+      formData.append('salonStatus', status);
+
+      if (profileImageFile) formData.append('profile', profileImageFile);
+      if (backgroundImageFile) formData.append('background', backgroundImageFile);
+
+      // Add existing photos as a JSON string
+      formData.append('existingPhotos', JSON.stringify(photos));
+      
+      // Add new salon images
+      if (Array.isArray(newSalonImages)) {
+        newSalonImages.forEach(file => formData.append('salon_image', file));
+      }
+
+      console.log("FormData built successfully. Sending request...");
 
       const response = await axios.put(
         "http://localhost:5000/api/owner/update-profile",
-        {
-          salonName: salonName.trim(),
-          address: address.trim(),
-          email: email.trim(),
-          phone_number: phone_number.trim(),
-          barber_names,
-          aboutSalon: aboutSalon.trim(),
-          salonStatus: status
-        },
+        formData,
         {
           headers: {
             Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'multipart/form-data'
           }
         }
       );
 
-      // Reset form fields on successful update
-      setSalonName('');
-      setAddress('');
-      setEmail('');
-      setPhone_number('');
-      setAboutSalon('');
-      setBarber_names([]);
-      setStatus('open');
-
       setMessage('update successfully');
       setMessageType('success');
-      console.log('Profile updated:', response.data);
+      // Update local state with new owner name and images if they changed
+      if (response.data.owner) {
+        if (response.data.owner.name) setOwnerName(response.data.owner.name);
+        if (response.data.owner.profile_image) setProfileImage(response.data.owner.profile_image);
+        if (response.data.owner.background_image) setBackgroundImage(response.data.owner.background_image);
+        if (response.data.owner.saloonImg) setPhotos(response.data.owner.saloonImg);
+        
+        // Update context to sync navbar
+        const updatedUser = { 
+          ...user, 
+          name: response.data.owner.name, 
+          profile_image: response.data.owner.profile_image 
+        };
+        setUser(updatedUser);
+        saveSession({
+          token: localStorage.getItem("token"),
+          role: "owner",
+          phone: response.data.owner.phone_number,
+          email: response.data.owner.email,
+          name: response.data.owner.name,
+          profile_image: response.data.owner.profile_image
+        });
+
+        // Clear new file states
+        setProfileImageFile(null);
+        setBackgroundImageFile(null);
+        setNewSalonImages([]);
+      }
     } catch (error) {
       console.error('Error updating profile:', error);
       console.error('Error status:', error.response?.status);
@@ -186,11 +287,13 @@ export default function ProfilePage() {
       const formData = new FormData();
       formData.append('name', newServiceName.trim());
       formData.append('price', parseFloat(newServicePrice));
+      formData.append('category', newServiceCategory);
       formData.append('serviceImg', newServiceImage);
 
       console.log('Creating service:', {
         name: newServiceName.trim(),
         price: parseFloat(newServicePrice),
+        category: newServiceCategory,
         image: newServiceImage.name
       });
 
@@ -210,10 +313,9 @@ export default function ProfilePage() {
         id: response.data.service.id,
         name: response.data.service.name,
         rate: response.data.service.price.toString(),
-        tagline: "add tagline here",
+        category: response.data.service.category || 'Haircut',
         image: response.data.service.serviceImg,
         editing: false,
-        customTagline: "",
       };
 
       setServices(prev => [...prev, newService]);
@@ -221,6 +323,7 @@ export default function ProfilePage() {
       // Reset form
       setNewServiceName('');
       setNewServicePrice('');
+      setNewServiceCategory('Haircut');
       setNewServiceImage(null);
       setNewServiceImagePreview('');
       setShowAddServiceForm(false);
@@ -282,10 +385,9 @@ export default function ProfilePage() {
         id: service.id,
         name: service.name,
         rate: service.price,
-        tagline: "Style your look", // Default tagline since API doesn't have it
+        category: service.category || 'Haircut',
         image: service.serviceImg,
         editing: false,
-        customTagline: "",
       }));
 
       setServices(mappedServices);
@@ -305,12 +407,51 @@ export default function ProfilePage() {
   }, [activeTab]);
 
 
-  const toggleEdit = (id) => {
-    setServices((prev) =>
-      prev.map((s) =>
-        s.id === id ? { ...s, editing: !s.editing } : s
-      )
-    );
+  const toggleEdit = async (id) => {
+    const serviceToEdit = services.find(s => s.id === id);
+    
+    if (serviceToEdit && serviceToEdit.editing) {
+      // Saving mode
+      try {
+        setLoading(true);
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        await axios.put(
+          `http://localhost:5000/api/service/update-service/${id}`,
+          {
+            name: serviceToEdit.name,
+            price: parseFloat(serviceToEdit.rate) || 0,
+            category: serviceToEdit.category
+          },
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        );
+        
+        setServices((prev) =>
+          prev.map((s) =>
+            s.id === id ? { ...s, editing: false } : s
+          )
+        );
+        
+        setMessage('Service updated successfully!');
+        setMessageType('success');
+      } catch (error) {
+        console.error('Error updating service:', error);
+        setMessage('Failed to update service.');
+        setMessageType('error');
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      // Entering edit mode
+      setServices((prev) =>
+        prev.map((s) =>
+          s.id === id ? { ...s, editing: true } : s
+        )
+      );
+    }
   };
 
   const handleChange = (id, field, value) => {
@@ -324,24 +465,62 @@ export default function ProfilePage() {
   return (
     <div className="bg-white text-white min-h-screen">
       {/* Banner */}
-      <div className="relative">
+      <div className="relative group">
         <Image
-          src="/banner.jpg"
+          src={backgroundImage}
           alt="Salon Banner"
           width={1920}
           height={400}
           className="w-full h-64 object-cover"
         />
+        <button 
+          onClick={() => document.getElementById('background-upload').click()}
+          className="absolute top-4 right-4 bg-white p-2 rounded-full text-gray-700 hover:text-[#BB23DA] shadow-md transition z-20 pointer-events-auto"
+        >
+          <FaEdit size={20} />
+        </button>
+        <input 
+          type="file" 
+          id="background-upload" 
+          className="hidden" 
+          accept="image/*"
+          onChange={(e) => {
+            const file = e.target.files[0];
+            if (file) {
+              setBackgroundImageFile(file);
+              setBackgroundImage(URL.createObjectURL(file));
+            }
+          }}
+        />
         {/* Profile Header */}
-        <div className="absolute inset-x-0 -bottom-[70%] flex flex-col items-center ">
-          <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg ">
-            <Image src="/user.jpg" alt="User" width={128} height={128} className="w-full h-full object-cover" />
+        <div className="absolute inset-x-0 -bottom-[70%] flex flex-col items-center z-10 pointer-events-none">
+          <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg pointer-events-auto">
+            <Image src={profileImage} alt="User" width={128} height={128} className="w-full h-full object-cover" />
           </div>
-          <h2 className="text-xl font-poppins mt-4 text-black">Kalpesh Mankar</h2>
+          <button 
+            onClick={() => document.getElementById('profile-upload').click()}
+            className="absolute translate-y-[90px] translate-x-[45px] bg-white p-2 rounded-full text-gray-700 hover:text-[#BB23DA] shadow-md transition pointer-events-auto z-20 border border-gray-200"
+          >
+            <FaEdit size={16} />
+          </button>
+            <input 
+              type="file" 
+              id="profile-upload" 
+              className="hidden" 
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files[0];
+                if (file) {
+                  setProfileImageFile(file);
+                  setProfileImage(URL.createObjectURL(file));
+                }
+              }}
+            />
+          <h2 className="text-xl font-poppins mt-4 text-black">{ownerName}</h2>
           <p className="text-black text-sm mt-1">Salon Owner</p>
 
           {/* Tabs */}
-          <div className="flex mt-6">
+          <div className="flex mt-6 pointer-events-auto">
             <button
               className={`px-4 py-2 text-sm font-medium ${
                 activeTab === 'Edit Profile' ? 'text-[#BB23DA] border-b-2 border-[#BB23DA] ' : 'text-black'
@@ -372,21 +551,11 @@ export default function ProfilePage() {
 
       {/* White Background with Name and Form */}
       {activeTab === 'Edit Profile' && (
-        <section className="bg-white text-black pt-40 pb-[150px] md:pb-[160px] lg:pb-[140px] px-4 ">
+        <section className="bg-white text-black pt-40 pb-[250px] md:pb-[300px] lg:pb-[250px] px-4 ">
           <div className="w-full max-w-screen-md mx-auto relative lg:left-[-200px] px-4 ">
             <h2 className="text-xl font-poppins mb-4 mt-16">Edit Profile</h2>
 
-            {message && (
-              <div className={`mb-4 p-2 rounded-lg border-2 ${
-                messageType === 'success' 
-                  ? 'bg-green-50 text-green-800 border-green-300 text-sm font-normal' 
-                  : 'bg-red-50 text-red-800 border-red-300 font-medium'
-              }`}>
-                {message}
-              </div>
-            )}
-
-            <form className="space-y-4" onSubmit={handleSubmit}>
+            <form className="space-y-4">
               <div>
                 <label className="block text-sm font-poppins mb-1">Salon Name</label>
                 <input
@@ -478,14 +647,24 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              {message && (
+                <div className={`mt-4 mb-2 p-2 rounded-lg border-2 text-center ${
+                  messageType === 'success' 
+                    ? 'bg-green-50 text-green-800 border-green-300 text-sm font-normal' 
+                    : 'bg-red-50 text-red-800 border-red-300 font-medium'
+                }`}>
+                  {message}
+                </div>
+              )}
 
-               <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-10 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-md mt-2 text-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Updating...' : 'Submit'}
-            </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={loading}
+                className="w-full h-10 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-md mt-2 text-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Updating...' : 'Submit'}
+              </button>
           
               
             </form>
@@ -495,8 +674,8 @@ export default function ProfilePage() {
 
       {/* Photos Section */}
       {activeTab === "Photos" && (
-        <section className="bg-white text-black pt-40 pb-[150px] md:pb-[160px] lg:pb-[140px] px-4">
-          <div className="max-w-screen-lg mx-auto">
+        <section className="bg-white text-black pt-40 pb-[250px] md:pb-[300px] lg:pb-[250px] px-4">
+          <div className="max-w-screen-lg mx-auto mt-24">
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
               {photos.map((photo, index) => (
@@ -523,11 +702,35 @@ export default function ProfilePage() {
                 </div>
               ))}
 
+              {newSalonImages.map((file, index) => (
+                <div
+                  key={`new-${index}`}
+                  className="relative group aspect-[3/4] rounded-lg overflow-hidden shadow-md border-2 border-[#BB23DA]"
+                >
+                  <Image
+                    src={URL.createObjectURL(file)}
+                    alt={`New Photo ${index + 1}`}
+                    fill
+                    className="w-full h-full object-cover"
+                  />
+
+                  {/* Delete Button*/}
+                  <button
+                    onClick={() =>
+                      setNewSalonImages((prev) => prev.filter((_, i) => i !== index))
+                    }
+                    className="absolute top-2 right-2 bg-black bg-opacity-60 text-white rounded-full p-2 opacity-0 group-hover:opacity-100 transition"
+                  >
+                    <FaTrash size={14} />
+                  </button>
+                </div>
+              ))}
+
               {/* Add More Images */}
               <div className="flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg aspect-[3/4] cursor-pointer hover:bg-gray-50">
                 <label
                   htmlFor="file-upload"
-                  className="flex flex-col items-center justify-center cursor-pointer"
+                  className="flex flex-col items-center justify-center cursor-pointer w-full h-full"
                 >
                   <span className="text-gray-400">
                     <svg
@@ -549,7 +752,30 @@ export default function ProfilePage() {
                     Add More Images +
                   </span>
                 </label>
+                <input
+                  id="file-upload"
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) {
+                      const files = Array.from(e.target.files);
+                      setNewSalonImages((prev) => [...prev, ...files]);
+                    }
+                  }}
+                />
               </div>
+            </div>
+            
+            <div className="mt-8 flex justify-end">
+              <button
+                onClick={handleSubmit}
+                disabled={loading}
+                className="w-48 h-10 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-md text-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Saving...' : 'Save Photos'}
+              </button>
             </div>
           </div>
         </section>
@@ -558,7 +784,7 @@ export default function ProfilePage() {
       {activeTab === "Your Services" && (
         <section className="w-[95vw] md:w-[80vw] grid grid-cols-2 md:grid-cols-3 bg-white pt-60 md:mt-[15vw] mb-[30vw] md:mb-[15vw] gap-3 md:gap-6 p-2 md:p-6 mx-auto auto-rows-fr transition-all duration-500 ease-in-out">
           {services.map((service) => {
-            const isCustom = !defaultTaglines.includes(service.tagline);
+
             const isActive = activeService === service.id;
             
             return (
@@ -678,43 +904,29 @@ export default function ProfilePage() {
                     </div>
                   )}
 
-                  {/* Tagline */}
-                  {service.editing ? (
-                    <select
-                      className={`w-full border rounded-md px-2 py-1 bg-white text-[#353535] border-gray-300 focus:outline-none text-sm
-                       ${
-                          isActive 
-                            ? "text-xl mt-2"
-                            : ""
-                        }`}
-
-                      value={isCustom ? "Custom" : service.tagline}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        if (value === "Custom") {
-                          handleChange(service.id, "tagline", "");
-                        } else {
-                          handleChange(service.id, "tagline", value);
-                        }
-                      }}
-                    >
-                      {defaultTaglines.map((t, i) => (
-                        <option key={i} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <p className={`text-[2.5vw] md:text-sm text-[#555] line-clamp-2
-                      ${
-                        isActive 
-                          ? "text-[22px]"
-                          : ""
-                      }`}
-                    >
-                      {service.tagline}
-                    </p>
-                  )}
+                  {/* Category Selection or Display */}
+                  <div className="mt-1">
+                    {service.editing ? (
+                      <select
+                        className={`w-full border rounded-md px-2 py-1 bg-white text-[#353535] border-gray-300 focus:outline-none text-sm
+                          ${isActive ? "text-lg py-2" : ""}`}
+                        value={service.category}
+                        onChange={(e) => handleChange(service.id, "category", e.target.value)}
+                      >
+                        {serviceCategories.map((cat, i) => (
+                          <option key={i} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className={`inline-block px-2 py-0.5 rounded text-[2vw] md:text-[10px] font-medium bg-purple-100 text-purple-700
+                        ${isActive ? "text-lg px-3 py-1 mb-2" : ""}`}
+                      >
+                        {service.category || 'Haircut'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -793,6 +1005,22 @@ export default function ProfilePage() {
                   step="0.01"
                   required
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <select
+                  value={newServiceCategory}
+                  onChange={(e) => setNewServiceCategory(e.target.value)}
+                  className="w-full border px-3 py-2 rounded-md bg-gray-50 border-gray-300 text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#BB23DA] focus:border-transparent"
+                  required
+                >
+                  {serviceCategories.map((cat, i) => (
+                    <option key={i} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

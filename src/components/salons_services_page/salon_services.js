@@ -4,10 +4,11 @@ import { Heart, ShoppingCart, Star } from 'lucide-react';
 import AuthPopup from "@/components/signup_login/AuthPopup";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from 'next/router';
-
+import axios from 'axios';
 
 const chunkArray = (arr, size) => {
   const result = [];
+  if (!arr) return result;
   for (let i = 0; i < arr.length; i += size) {
     result.push(arr.slice(i, i + size));
   }
@@ -18,321 +19,62 @@ const tabs = ['All', 'Haircut', 'Beard', 'Hair Spa', 'Straightening Or Curls'];
 
 const SalonServices = () => {
   const [activeTab, setActiveTab] = useState('All');
+  const [allServices, setAllServices] = useState([]);
   const [filteredServices, setFilteredServices] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
   const [currentPage, setCurrentPage] = useState(1);
   const tabRefs = useRef([]);
+  const router = useRouter();
 
   const servicesPerPage = 9;
 
-  const allServicesData = [
-    {
-      image: '/images/services/s1.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 399,
-      description: 'Get the perfect cut at Khushboo Salon—expert styling, tailored to you.',
-      rating: '4.5',
-      reviews: 128,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s1.png',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 699,
-      description: 'Luxury skincare and makeup services for every occasion.',
-      rating: '4.8',
-      reviews: 86,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s2.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 299,
-      description: 'Classic and modern cuts by expert barbers.',
-      rating: '4.2',
-      reviews: 54,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s3.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Straightening Or Curls',
-      price: 499,
-      description: 'Revamp your look with nourishing treatments and style.',
-      rating: '4.6',
-      reviews: 72,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s4.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 349,
-      description: 'Urban-style haircuts with a personalized touch.',
-      rating: '4.3',
-      reviews: 91,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s5.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 449,
-      description: 'Style your hair with experts at Elegance Studio – redefining grooming.',
-      rating: '4.7',
-      reviews: 98,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s6.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 499,
-      description: 'Feel confident and refreshed with premium care at Glow & Go.',
-      rating: '4.3',
-      reviews: 110,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s7.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 350,
-      description: 'Trendy cuts and classic trims—all under one roof.',
-      rating: '4.6',
-      reviews: 87,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s8.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Straightening Or Curls',
-      price: 299,
-      description: 'Affordable elegance and expert care await you.',
-      rating: '4.2',
-      reviews: 65,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s9.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 399,
-      description: 'A blissful makeover with personalized services.',
-      rating: '4.8',
-      reviews: 134,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s10.png',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 279,
-      description: 'Sharp styles and modern fades for the urban man.',
-      rating: '4.4',
-      reviews: 120,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s11.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Straightening Or Curls',
-      price: 599,
-      description: 'Revitalize your hair with our nourishing treatments.',
-      rating: '4.6',
-      reviews: 75,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s12.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 389,
-      description: 'Expert stylists crafting the look you desire.',
-      rating: '4.5',
-      reviews: 140,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s13.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 429,
-      description: 'Luxury grooming for modern lifestyles.',
-      rating: '4.7',
-      reviews: 102,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s14.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 315,
-      description: 'Where style meets innovation and care.',
-      rating: '4.2',
-      reviews: 88,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s15.png',
-      title: 'Khushboo Salon',
-      subtitle: 'Straightening Or Curls',
-      price: 549,
-      description: 'Curated cuts, lush curls, and healthy hair.',
-      rating: '4.9',
-      reviews: 162,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s16.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 299,
-      description: 'Classic trims and modern fades done right.',
-      rating: '4.3',
-      reviews: 92,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s17.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 379,
-      description: 'Refine your style with the perfect look.',
-      rating: '4.6',
-      reviews: 121,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s18.png',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 419,
-      description: 'Salon services tailored for all occasions.',
-      rating: '4.5',
-      reviews: 109,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s19.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 599,
-      description: 'Relax, style, and rejuvenate with us.',
-      rating: '4.8',
-      reviews: 150,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s20.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Straightening Or Curls',
-      price: 359,
-      description: 'Hair fashion that speaks for itself.',
-      rating: '4.4',
-      reviews: 97,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s21.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 489,
-      description: 'From chic cuts to timeless looks, we’ve got you.',
-      rating: '4.6',
-      reviews: 112,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s22.png',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 599,
-      description: 'Luxury meets finesse in every cut and curl.',
-      rating: '4.7',
-      reviews: 135,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s23.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 309,
-      description: 'Stylish trims and beard shaping just for you.',
-      rating: '4.4',
-      reviews: 94,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s24.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 429,
-      description: 'Glamorous makeovers and skin care treatments.',
-      rating: '4.5',
-      reviews: 117,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s25.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Hair Spa',
-      price: 539,
-      description: 'Advanced care for all types of tresses.',
-      rating: '4.9',
-      reviews: 170,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s14.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Straightening Or Curls',
-      price: 459,
-      description: 'Creating signature looks for modern individuals.',
-      rating: '4.6',
-      reviews: 128,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s7.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Haircut',
-      price: 499,
-      description: 'Where beauty and magic meet, every day.',
-      rating: '4.8',
-      reviews: 154,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-    {
-      image: '/images/services/s12.jpg',
-      title: 'Khushboo Salon',
-      subtitle: 'Beard',
-      price: 279,
-      description: 'Crisp fades and high-quality grooming experiences.',
-      rating: '4.5',
-      reviews: 104,
-      reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
-    },
-  ];
+  useEffect(() => {
+    const fetchServices = async () => {
+      const { salonId } = router.query;
+      if (!router.isReady) return;
+
+      try {
+        const url = salonId 
+          ? `http://localhost:5000/api/service/all-services?saloon_id=${salonId}`
+          : "http://localhost:5000/api/service/all-services";
+          
+        const res = await axios.get(url);
+        const mappedServices = res.data.services.map(s => ({
+          id: s.id,
+          image: s.serviceImg || '/images/services/s1.jpg',
+          title: s.name,
+          subtitle: s.category || 'Other',
+          price: s.price,
+          description: `Professional ${s.name} service available now.`,
+          rating: '4.5',
+          reviews: 128,
+          reviewers: ['/images/profile/p1.png','/images/profile/p2.png','/images/profile/p3.png','/images/profile/p4.png'],
+        }));
+        setAllServices(mappedServices);
+        setFilteredServices(mappedServices);
+      } catch (error) {
+        console.error("Error fetching services:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchServices();
+  }, [router.isReady, router.query.salonId]);
 
   const handleTabSelect = (tab) => {
     setActiveTab(tab);
     setCurrentPage(1);
 
     if (tab === 'All') {
-      setFilteredServices(allServicesData);
+      setFilteredServices(allServices);
     } else {
-      const filtered = allServicesData.filter(service => service.subtitle === tab);
+      const filtered = allServices.filter(service => 
+        service.subtitle.toLowerCase() === tab.toLowerCase()
+      );
       setFilteredServices(filtered);
     }
   };
-
-  useEffect(() => {
-    handleTabSelect('All');
-  }, []);
 
   useEffect(() => {
     const index = tabs.indexOf(activeTab);
@@ -343,7 +85,7 @@ const SalonServices = () => {
         width: ref.offsetWidth,
       });
     }
-  }, [activeTab]);
+  }, [activeTab, tabs]);
 
   const paginatedServices = filteredServices.slice(
     (currentPage - 1) * servicesPerPage,
@@ -367,16 +109,24 @@ const SalonServices = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-20">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#BB23DA]"></div>
+      </div>
+    );
+  }
+
   return (
     <section className="relative w-full h-full mt-[4.6vw] mb-[20vw]">
       <div className="relative w-full max-w-[65vw] mx-auto mt-[4.6vw]">
-        <div className="flex justify-between relative">
+        <div className="flex justify-between relative overflow-x-auto scrollbar-hide gap-4 pb-2">
           {tabs.map((tab, idx) => (
             <button
               key={tab}
               ref={(el) => (tabRefs.current[idx] = el)}
               onClick={() => handleTabSelect(tab)}
-              className={`relative text-[2.3vw] md:text-[1.6vw] tracking-wider font-poppins transition-all duration-300  owerflow-x-auto scrollbar-hide${
+              className={`relative text-[2.3vw] md:text-[1.6vw] whitespace-nowrap tracking-wider font-poppins transition-all duration-300 ${
                 activeTab === tab ? 'text-[#BB23DA]' : 'text-[#353535]'
               }`}
             >
@@ -386,25 +136,29 @@ const SalonServices = () => {
         </div>
 
         <div
-          className="absolute bottom-0 h-[2px] bg-[#BB23DA] rounded transition-all duration-300 ease-in-out"
+          className="absolute bottom-0 h-[2px] bg-[#BB23DA] rounded transition-all duration-300 ease-in-out hidden md:block"
           style={indicatorStyle}
         />
       </div>
 
       <div className="relative w-[90vw] h-full mt-[6.2vw] mb-[20vw] mx-auto">
         <div className="flex flex-col gap-[4vw] w-[90vw] mx-auto overflow-hidden">
-          {rows.map((row, rowIndex) => (
-            <div
-              key={rowIndex}
-              className="flex md:flex-row flex-nowrap overflow-x-auto md:overflow-visible md:justify-center gap-[2.6vw] left-[1vw] scrollbar-hide"
-            >
-              {row.map((item, index) => (
-                <div className="flex-shrink-0 w-[85vw] md:w-[28vw]" key={index}>
-                  <ProductCard {...item} />
-                </div>
-              ))}
-            </div>
-          ))}
+          {rows.length > 0 ? (
+            rows.map((row, rowIndex) => (
+              <div
+                key={rowIndex}
+                className="flex md:flex-row flex-nowrap overflow-x-auto md:overflow-visible md:justify-center gap-[2.6vw] left-[1vw] scrollbar-hide"
+              >
+                {row.map((item, index) => (
+                  <div className="flex-shrink-0 w-[85vw] md:w-[28vw]" key={item.id || index}>
+                    <ProductCard {...item} />
+                  </div>
+                ))}
+              </div>
+            ))
+          ) : (
+            <p className="text-center text-gray-500 py-10">No services found for this category.</p>
+          )}
         </div>
 
         {filteredServices.length > servicesPerPage && (
@@ -424,8 +178,8 @@ const SalonServices = () => {
                 }}
                 className={`px-4 py-2 text-[16px] font-semibold rounded-full ${
                   currentPage === index + 1
-                    ? 'bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white'
-                    : 'text-[#353535]'
+                    ? "bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white"
+                    : "text-[#353535]"
                 }`}
               >
                 {index + 1}
@@ -534,12 +288,11 @@ const ProductCard = ({
               router.push("/schedule");
             }
           }}
-
           className="ml-[2vw] sm:ml-[1vw] w-[67vw] sm:w-[23vw] h-full bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-[1vw] sm:rounded-[0.2vw] font-semibold font-manrope text-[3vw] sm:text-[0.9vw]">
           Book Now
         </button>
       </div>
-      <AuthPopup mode={authMode} onClose={setAuthMode} />s
+      <AuthPopup mode={authMode} onClose={setAuthMode} />
     </div>
   );
 };

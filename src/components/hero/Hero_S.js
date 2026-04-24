@@ -1,9 +1,11 @@
 'use client';
-import React, { useState } from "react";
-import { Star } from "lucide-react";
-import Image from "next/image";
+import React from "react";
+import { useRouter } from 'next/router';
 
 const Hero_S = () => {
+  const router = useRouter();
+  const { salonName } = router.query;
+
   return (
     <section className="relative w-full mt-[2.8vw] flex justify-center">
         <div className="relative w-[90vw] h-[45vw] md:h-[26vw] overflow-hidden rounded-[1vw]">
@@ -20,7 +22,7 @@ const Hero_S = () => {
 
             {/* Heading */}
             <h2 className="absolute bottom-[12%] left-[5%] text-white font-poppins font-semibold text-[5vw] md:text-[2.5vw] leading-[7vw] md:leading-[3.5vw]">
-            Services At Khushboo Salon
+            Services At {salonName || "BarberX"}
             </h2>
         </div>
     </section>

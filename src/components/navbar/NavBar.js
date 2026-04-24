@@ -178,9 +178,9 @@ const NavBar = () => {
           <div className=" my-auto">
           
             <ProfileDropdown
-              name="Xyz"
+              name={ user?.name || "Xyz" }
               email={ user?.email }
-              avatar="https://i.pravatar.cc/150?img=32"
+              avatar={ user?.profile_image || "https://i.pravatar.cc/150?img=32" }
               onProfileClick={() => {
                 if (user?.role === "owner") {
                   router.push("/ownr_profile");
@@ -190,14 +190,12 @@ const NavBar = () => {
               }}
               onDashboardClick={() => { 
                 if (user?.role === "owner") {
-                  router.push("/ownr_dashboard");
-                  router.reload();
+                  window.location.href = "/admin_panel";
                 }
               }}
               onLogoutClick={() => { 
                 clearSession();
-                router.push("/");
-                router.reload();
+                window.location.href = "/";
               }}
             />  
             </div>

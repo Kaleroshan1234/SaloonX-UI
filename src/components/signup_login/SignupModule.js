@@ -2,8 +2,11 @@ import { useState } from "react";
 import { FaEye, FaEyeSlash, FaFacebook, FaGoogle, FaTwitter } from "react-icons/fa";
 import { useRouter } from "next/router";
 import axios from "axios";
+import { useAuth } from "@/context/AuthContext";
+import { saveSession } from "@/lib/session";
 
 const SignupModal = () => {
+  const { setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
 
   // NEW: controlled fields
@@ -124,10 +127,23 @@ const handleSendOtp = async () => {
       console.log("Verifying OTP:", payload);
       const res = await axios.post(url, payload);
       if (res.status === 200 || res.status === 201) {
-        setSuccess("Registration successful! Redirecting to login...");
+        const data = res.data;
+        
+        // Save session
+        saveSession({
+          token: data.token,
+          role: data.user?.role || (role === 'owner' ? 'owner' : 'customer'),
+          phone: data.user?.phone_number || data.owner?.phone_number,
+          email: data.user?.email || data.owner?.email,
+        });
+
+        // Update global auth state
+        setUser(data.user || data.owner);
+
+        setSuccess("Registration successful! Redirecting...");
         setError("");
         setTimeout(() => {
-          router.push(role === 'owner' ? '/owner-login' : '/login');
+          router.push(role === 'owner' ? '/admin_panel' : '/');
         }, 2000);
       }
     } catch (error) {
@@ -289,17 +305,7 @@ const handleSendOtp = async () => {
             </span>
           </div>
 
-          <div className="flex items-center my-4">
-            <hr className="flex-grow border-gray-300" />
-            <span className="px-3 text-[0.6rem] text-gray-500">Or continue with</span>
-            <hr className="flex-grow border-gray-300" />
-          </div>
 
-          <div className="flex justify-center space-x-6 mt-2">
-            <FaFacebook className="w-8 h-8" />
-            <FaGoogle className="w-8 h-8" />
-            <FaTwitter className="w-8 h-8" />
-          </div>
         </div>
 
         <div className="w-1/2 bg-cover bg-center" style={{ backgroundImage: "url('/salon1.jpg')" }}></div>
