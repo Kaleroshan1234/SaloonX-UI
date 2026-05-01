@@ -1,6 +1,7 @@
 import AppointmentDetailsPopup from "./AppointmentDetailsPopup";
 import axios from "axios";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import useSocketEvents from "@/hooks/useSocketEvents";
 
 // Single Appointment Card Component
 const AppointmentCard = ({ id, name, service_name, barber, time_slot, date, service_charge, platform_fee, gst, total }) => {
@@ -130,32 +131,43 @@ const RecentFlights = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchAcceptedBookings = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          console.log("RecentFlights - No token found");
-          setLoading(false);
-          return;
-        }
-
-        const res = await axios.get("http://localhost:5000/api/booking/accepted-bookings", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-
-        console.log("RecentFlights - Accepted bookings received:", res.data.bookings?.length);
-        setAppointments(res.data.bookings || []);
-      } catch (err) {
-        console.error("Error fetching accepted bookings:", err);
-        console.error("Error response:", err.response?.data);
-        setError(err.message);
-      } finally {
+  const fetchAcceptedBookings = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        console.log("RecentFlights - No token found");
         setLoading(false);
+        return;
       }
-    };
-    fetchAcceptedBookings();
+
+      const res = await axios.get("http://localhost:5000/api/booking/accepted-bookings", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      console.log("RecentFlights - Accepted bookings received:", res.data.bookings?.length);
+      setAppointments(res.data.bookings || []);
+    } catch (err) {
+      console.error("Error fetching accepted bookings:", err);
+      console.error("Error response:", err.response?.data);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchAcceptedBookings();
+  }, [fetchAcceptedBookings]);
+
+  // Real-time updates for accepted bookings
+  useSocketEvents({
+    onNewBooking: () => {
+      fetchAcceptedBookings();
+    },
+    onBookingUpdated: () => {
+      fetchAcceptedBookings();
+    }
+  });
 
   // Transform API data to match component props
   const appointmentsData = appointments.map((booking, index) => ({

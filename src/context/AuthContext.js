@@ -1,6 +1,7 @@
 // context/AuthContext.js
 import { createContext, useContext, useEffect, useState } from "react";
 import { getSession } from "@/lib/session";
+import socket from "@/lib/socket";
 
 const AuthContext = createContext(null);
 
@@ -26,6 +27,24 @@ export function AuthProvider({ children, initialUser = null }) {
     }
     setLoading(false);
   }, [initialUser]);
+
+  // Socket.io connect/disconnect and join room
+  useEffect(() => {
+    if (user?.id && user?.role) {
+      socket.connect();
+      if (user.role === "owner") {
+        socket.emit("join-owner", user.id);
+      } else if (user.role === "customer") {
+        socket.emit("join-user", user.id);
+      }
+    } else {
+      socket.disconnect();
+    }
+    // Clean up on unmount
+    return () => {
+      socket.disconnect();
+    };
+  }, [user?.id, user?.role]);
 
   return (
     <AuthContext.Provider value={{ user, setUser, loading }}>

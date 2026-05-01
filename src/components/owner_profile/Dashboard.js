@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
+import useSocketEvents from "@/hooks/useSocketEvents";
 import axios from "axios";
 import {
   FaUser,
@@ -60,12 +61,23 @@ export default function Dashboard() {
     }
   }, [user]);
 
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchBookings();
     }, 100);
     return () => clearTimeout(timer);
   }, [fetchBookings]);
+
+  // Real-time updates for owners
+  useSocketEvents({
+    onNewBooking: () => {
+      fetchBookings();
+    },
+    onBookingUpdated: () => {
+      fetchBookings();
+    }
+  });
 
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {

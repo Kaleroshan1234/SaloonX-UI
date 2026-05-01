@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import useSocketEvents from "@/hooks/useSocketEvents";
 import axios from "axios";
 
 const RequestCard = ({ title, name, time, date, badgeText, onAccept, onReject, status, createdAt }) => {
@@ -64,33 +65,44 @@ const RequestCard = ({ title, name, time, date, badgeText, onAccept, onReject, s
 const Requests = () => {
   const [bookings, setBookings] = useState([]);
 
-  useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const role = localStorage.getItem("role");
-        console.log("Requests - Token exists:", !!token);
-        console.log("Requests - Role:", role);
-        
-        if (!token) {
-          console.log("Requests - No token found");
-          return;
-        }
-        
-        console.log("Requests - Fetching bookings...");
-        const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        console.log("Requests - Bookings received:", res.data.bookings?.length);
-        setBookings(res.data.bookings || []);
-      } catch (err) {
-        console.error("Error fetching bookings:", err);
-        console.error("Error response:", err.response?.data);
+  const fetchBookings = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const role = localStorage.getItem("role");
+      console.log("Requests - Token exists:", !!token);
+      console.log("Requests - Role:", role);
+      
+      if (!token) {
+        console.log("Requests - No token found");
+        return;
       }
-    };
-    fetchBookings();
+      
+      console.log("Requests - Fetching bookings...");
+      const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      console.log("Requests - Bookings received:", res.data.bookings?.length);
+      setBookings(res.data.bookings || []);
+    } catch (err) {
+      console.error("Error fetching bookings:", err);
+      console.error("Error response:", err.response?.data);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
+
+  // Real-time updates for owners
+  useSocketEvents({
+    onNewBooking: () => {
+      fetchBookings();
+    },
+    onBookingUpdated: () => {
+      fetchBookings();
+    }
+  });
 
   const handleAccept = async (bookingId) => {
     try {
