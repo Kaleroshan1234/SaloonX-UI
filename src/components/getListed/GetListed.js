@@ -170,6 +170,7 @@ const SalonForm = () => {
 
       // Save session
       saveSession({
+        id: data.owner?.id,
         token: data.token,
         role: 'owner',
         phone: data.owner?.phone_number,

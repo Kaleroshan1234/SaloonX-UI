@@ -22,7 +22,14 @@ export function AuthProvider({ children, initialUser = null }) {
 
     const session = getSession();
     if (session.token) {
-      setUser(session);
+      setUser({
+        id: session.id,
+        role: session.role,
+        name: session.name,
+        email: session.email,
+        phone_number: session.phone,
+        profile_image: session.profile_image
+      });
     }
     setLoading(false);
   }, [initialUser]);

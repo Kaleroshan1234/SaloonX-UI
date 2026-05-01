@@ -147,6 +147,7 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
         
         // Save session
         saveSession({
+          id: data.user?.id || data.owner?.id,
           token: data.token,
           role: data.user?.role || (role === 'owner' ? 'owner' : 'customer'),
           phone: data.user?.phone_number || data.owner?.phone_number,

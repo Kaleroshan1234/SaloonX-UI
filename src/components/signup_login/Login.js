@@ -34,6 +34,7 @@ const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
       const data = res.data;
 
       saveSession({
+        id: data.user.id,
         token: data.token,
         role: data.user.role,
         phone: data.user.phone_number,

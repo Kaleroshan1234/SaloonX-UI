@@ -1,8 +1,9 @@
 import Cookies from "js-cookie";
 
 // Save session to both localStorage + Cookies
-export function saveSession({ token, role, phone, email, name, profile_image }) {
+export function saveSession({ id, token, role, phone, email, name, profile_image }) {
   // LocalStorage (for quick client-side access)
+  if (id) localStorage.setItem("userId", id);
   localStorage.setItem("token", token);
   localStorage.setItem("role", role);
   localStorage.setItem("phone", phone);
@@ -11,6 +12,7 @@ export function saveSession({ token, role, phone, email, name, profile_image }) 
   if (profile_image) localStorage.setItem("profile_image", profile_image);
 
   // Cookies (for SSR and API requests)
+  if (id) Cookies.set("userId", id, { expires: 7 });
   Cookies.set("token", token, { expires: 7 }); // 7 days expiry
   Cookies.set("role", role, { expires: 7 });
   Cookies.set("phone", phone, { expires: 7 });
@@ -21,6 +23,7 @@ export function saveSession({ token, role, phone, email, name, profile_image }) 
 
 // Clear session from both localStorage + Cookies
 export function clearSession() {
+  localStorage.removeItem("userId");
   localStorage.removeItem("token");
   localStorage.removeItem("role");
   localStorage.removeItem("phone");
@@ -28,6 +31,7 @@ export function clearSession() {
   localStorage.removeItem("name");
   localStorage.removeItem("profile_image");
 
+  Cookies.remove("userId");
   Cookies.remove("token");
   Cookies.remove("role");
   Cookies.remove("phone");
@@ -39,6 +43,7 @@ export function clearSession() {
 // Get session (client-side only!)
 export function getSession() {
   return {
+    id: localStorage.getItem("userId") || Cookies.get("userId") || null,
     token: localStorage.getItem("token") || Cookies.get("token") || null,
     role: localStorage.getItem("role") || Cookies.get("role") || null,
     phone: localStorage.getItem("phone") || Cookies.get("phone") || null,
