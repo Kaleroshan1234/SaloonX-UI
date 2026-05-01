@@ -37,7 +37,11 @@ export default function LoginPage() {
         profile_image: data.user.profile_image
       });
 
-      setUser(data.user);
+      // Include token in user context
+      setUser({
+        ...data.user,
+        token: data.token
+      });
 
       if (data.user.role === 'owner') {
         await router.replace('/admin_panel');

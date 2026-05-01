@@ -1,8 +1,10 @@
 import AppointmentDetailsPopup from "./AppointmentDetailsPopup";
-import React, { useState, useEffect } from 'react';
+import axios from "axios";
+import React, { useState, useEffect, useCallback } from 'react';
+import useSocketEvents from "@/hooks/useSocketEvents";
 
 // Single Appointment Card Component
-const AppointmentCard = ({ id, name, service, barber, time, date }) => {
+const AppointmentCard = ({ id, name, service_name, barber, time_slot, date, service_charge, platform_fee, gst, total }) => {
 
   const [showPopup, setShowPopup] = useState(false);
 
@@ -22,19 +24,19 @@ const AppointmentCard = ({ id, name, service, barber, time, date }) => {
       {/* Service */}
       <div className="w-[15%] text-center">
         <p className="text-[#A0A0A0] text-[0.9vw] leading-[3vw]">Service</p>
-        <p className="text-[#353535] font-semibold text-[1vw] leading-[3vw]">{service}</p>
+        <p className="text-[#353535] font-semibold text-[1vw] leading-[3vw]">{service_name}</p>
       </div>
 
       {/* Barber */}
       <div className="w-[10%] text-center">
         <p className="text-[#A0A0A0] text-[0.9vw] leading-[3vw]">Barber</p>
-        <p className="text-[#353535] font-semibold text-[1vw] leading-[3vw]">{barber}</p>
+        <p className="text-[#353535] font-semibold text-[1vw] leading-[3vw]">{barber || "Not assigned"}</p>
       </div>
 
       {/* Time */}
       <div className="w-[20%] text-center">
         <p className="text-[#A0A0A0] text-[0.9vw] leading-[3vw]">Time</p>
-        <p className="text-[#353535] font-semibold text-[1vw] leading-[3vw]">{time}</p>
+        <p className="text-[#353535] font-semibold text-[1vw] leading-[3vw]">{time_slot}</p>
       </div>
 
       {/* Date */}
@@ -55,13 +57,14 @@ const AppointmentCard = ({ id, name, service, barber, time, date }) => {
       <AppointmentDetailsPopup
         isOpen={showPopup}
         onClose={() => setShowPopup(false)}
+        booking={{ name, service_name, barber, time_slot, date, service_charge, platform_fee, gst, total }}
       />
     </div>
   );
 };
 
 // Single Appointment Card Component
-const AppointmentCardMobile = ({ id, name, service, barber, time, date }) => {
+const AppointmentCardMobile = ({ id, name, service_name, barber, time_slot, date, service_charge, platform_fee, gst, total }) => {
   
   const [showPopup, setShowPopup] = useState(false);
 
@@ -76,32 +79,32 @@ const AppointmentCardMobile = ({ id, name, service, barber, time, date }) => {
         {/* Name */}
         <div className="w-[45%] text-start">
           <p className="text-[#A0A0A0] font-semibold text-[2.6vw] leading-[6vw]">Name : 
-            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[8vw]"><space> </space> {name}</span>
+            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[8vw]"> {name}</span>
           </p>
         </div>
 
         {/* Service */}
         <div className="w-[50%] text-start">
           <p className="text-[#A0A0A0] font-semibold text-[2.6vw] leading-[6vw]">Service : 
-            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"><space> </space> {service}</span></p>
+            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"> {service_name}</span></p>
         </div>
 
         {/* Barber */}
         <div className="w-[45%] text-start">
           <p className="text-[#A0A0A0] font-semibold text-[2.6vw] leading-[6vw]">Barber : 
-            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"><space> </space> {barber}</span></p>
+            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"> {barber || "Not assigned"}</span></p>
         </div>
 
         {/* Time */}
         <div className="w-[50%] text-start">
           <p className="text-[#A0A0A0] font-semibold  text-[2.6vw] leading-[6vw]">Time : 
-            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"> <space> </space> {time}</span></p>
+            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"> {time_slot}</span></p>
         </div>
 
         {/* Date */}
         <div className="w-[45%] text-start">
           <p className="text-[#A0A0A0] font-semibold text-[2.6vw] leading-[6vw]">Date:
-            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"><space> </space> {date}</span></p>
+            <span className="text-[#353535] font-semibold text-[2.6vw] leading-[7.5vw]"> {date}</span></p>
         </div>
       </div>
       {/* Action Button */}
@@ -116,6 +119,7 @@ const AppointmentCardMobile = ({ id, name, service, barber, time, date }) => {
       <AppointmentDetailsPopup
         isOpen={showPopup}
         onClose={() => setShowPopup(false)}
+        booking={{ name, service_name, barber, time_slot, date, service_charge, platform_fee, gst, total }}
       />
     </div>
   );
@@ -123,103 +127,120 @@ const AppointmentCardMobile = ({ id, name, service, barber, time, date }) => {
 
 // Main Component
 const RecentFlights = () => {
-  const appointments = [
-    {
-      id: "1",
-      name: "Madhur Wankar",
-      service: "Beard Trim",
-      barber: "B",
-      time: "12:30 PM - 01:00 PM",
-      date: "08/01/2025",
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchAcceptedBookings = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        console.log("RecentFlights - No token found");
+        setLoading(false);
+        return;
+      }
+
+      const res = await axios.get("http://localhost:5000/api/booking/accepted-bookings", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      console.log("RecentFlights - Accepted bookings received:", res.data.bookings?.length);
+      setAppointments(res.data.bookings || []);
+    } catch (err) {
+      console.error("Error fetching accepted bookings:", err);
+      console.error("Error response:", err.response?.data);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAcceptedBookings();
+  }, [fetchAcceptedBookings]);
+
+  // Real-time updates for accepted bookings
+  useSocketEvents({
+    onNewBooking: () => {
+      fetchAcceptedBookings();
     },
-    {
-      id: "2",
-      name: "Roshan Kale",
-      service: "Haircut",
-      barber: "C",
-      time: "01:00 PM - 01:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "3",
-      name: "John Doe",
-      service: "Shave",
-      barber: "A",
-      time: "02:00 PM - 02:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "4",
-      name: "Jane Smith",
-      service: "Beard Trim",
-      barber: "B",
-      time: "03:00 PM - 03:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "5",
-      name: "Roshan Kale",
-      service: "Haircut",
-      barber: "C",
-      time: "01:00 PM - 01:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "6",
-      name: "John Doe",
-      service: "Shave",
-      barber: "A",
-      time: "02:00 PM - 02:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "7",
-      name: "Jane Smith",
-      service: "Beard Trim",
-      barber: "B",
-      time: "03:00 PM - 03:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "8",
-      name: "Roshan Kale",
-      service: "Haircut",
-      barber: "C",
-      time: "01:00 PM - 01:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "8",
-      name: "John Doe",
-      service: "Shave",
-      barber: "A",
-      time: "02:00 PM - 02:30 PM",
-      date: "08/01/2025",
-    },
-    {
-      id: "8",
-      name: "John Doe",
-      service: "Shave",
-      barber: "A",
-      time: "02:00 PM - 02:30 PM",
-      date: "08/01/2025",
-    },
-  ];
+    onBookingUpdated: () => {
+      fetchAcceptedBookings();
+    }
+  });
+
+  // Transform API data to match component props
+  const appointmentsData = appointments.map((booking, index) => ({
+    id: index + 1,
+    name: booking.user_name || "Unknown",
+    service_name: booking.service_name || "Service",
+    barber: booking.barber || "Not assigned",
+    time_slot: booking.time_slot || "Not specified",
+    date: booking.date || "Not specified",
+    service_charge: booking.service_charge || 0,
+    platform_fee: booking.platform_fee || 0,
+    gst: booking.gst || 0,
+    total: booking.total || booking.service_charge || 0
+  }));
+
+  console.log("RecentFlights - appointmentsData:", appointmentsData);
+
+  if (loading) {
+    return (
+      <div className="w-[100vw] mx-auto">
+        <div className="hidden md:flex flex-col w-[90vw] mx-auto mb-[15vw] bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
+          <h2 className="text-[#353535] font-semibold text-[1.82vw] leading-[4.5vw] mb-[1vw]">
+            Today's Appointments
+          </h2>
+          <p className="text-[#A0A0A0] text-[1.2vw]">Loading...</p>
+        </div>
+        <div className="md:hidden w-[100vw] mx-auto mt-[2vw] mb-[20vw] px-[3vw] py-[1.5vw]">
+          <h2 className="text-[#353535] font-semibold text-[3.82vw] ml-[1vw] mb-[8vw]">
+            Todays Appointments
+          </h2>
+          <p className="text-[#A0A0A0] text-[3vw] ml-[1vw]">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-[100vw] mx-auto">
+        <div className="hidden md:flex flex-col w-[90vw] mx-auto mb-[15vw] bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
+          <h2 className="text-[#353535] font-semibold text-[1.82vw] leading-[4.5vw] mb-[1vw]">
+            Today's Appointments
+          </h2>
+          <p className="text-red-500 text-[1.2vw]">Error: {error}</p>
+        </div>
+        <div className="md:hidden w-[100vw] mx-auto mt-[2vw] mb-[20vw] px-[3vw] py-[1.5vw]">
+          <h2 className="text-[#353535] font-semibold text-[3.82vw] ml-[1vw] mb-[8vw]">
+            Todays Appointments
+          </h2>
+          <p className="text-red-500 text-[3vw] ml-[1vw]">Error: {error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-[100vw] mx-auto">
       <div className="hidden md:flex  flex-col w-[90vw] mx-auto mb-[15vw] bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
         {/* Title */}
         <h2 className="text-[#353535] font-semibold text-[1.82vw] leading-[4.5vw] mb-[1vw]">
-          Today's Appointments
+          Today's Appointments ({appointmentsData.length})
         </h2>
 
         {/* Appointments List */}
         <div className="overflow-x-hidden scrollbar-hide p-[0.5vw]">
           <div className=" flex flex-col">
-            {appointments.map((appt, index) => (
-              <AppointmentCard key={index} {...appt} />
-            ))}
+            {appointmentsData.length > 0 ? (
+              appointmentsData.map((appt, index) => (
+                <AppointmentCard key={index} {...appt} />
+              ))
+            ) : (
+              <p className="text-[#A0A0A0] text-[1.2vw] py-[2vw]">No accepted bookings yet</p>
+            )}
           </div>
         </div>
       </div>
@@ -227,15 +248,19 @@ const RecentFlights = () => {
       <div className="md:hidden w-[100vw] mx-auto mt-[2vw] mb-[20vw] px-[3vw] py-[1.5vw]">
         {/* Title */}
         <h2 className="text-[#353535] font-semibold text-[3.82vw] ml-[1vw] mb-[8vw]">
-          Todays Appointments
+          Todays Appointments ({appointmentsData.length})
         </h2>
 
         {/* Appointments List */}
         <div className="overflow-x-auto scrollbar-hide p-[0.5vw]">
           <div className="w-[250vw] flex flex-row flex-wrap gravity-start gap-[5vw]">
-            {appointments.map((appt, index) => (
-              <AppointmentCardMobile key={index} {...appt} />
-            ))}
+            {appointmentsData.length > 0 ? (
+              appointmentsData.map((appt, index) => (
+                <AppointmentCardMobile key={index} {...appt} />
+              ))
+            ) : (
+              <p className="text-[#A0A0A0] text-[3vw] ml-[1vw]">No accepted bookings yet</p>
+            )}
           </div>
         </div>
       </div>

@@ -93,7 +93,7 @@ const ProductsGrid = () => {
               >
                 {row.map((item, index) => (
                   <div className="flex-shrink-0 w-[85vw] md:w-[28vw]" key={item.id || index}>
-                    <ProductCard {...item} />
+                    <ProductCard {...item} services={services} />
                   </div>
                 ))}
               </div>
@@ -147,6 +147,7 @@ export default ProductsGrid;
 // ----------------------
 
 const ProductCard = ({
+  id,
   image,
   title,
   subtitle,
@@ -155,6 +156,7 @@ const ProductCard = ({
   rating,
   reviews,
   reviewers = [],
+  services = [],
 }) => {
   const [authMode, setAuthMode] = useState(null);
   const router = useRouter();
@@ -230,11 +232,13 @@ const ProductCard = ({
         </button>
         <button
           onClick={() => {
-            if ((!user)) {
-              setAuthMode("login")
-            } else if (user?.role === "customer") {
-              router.push("/schedule");
+            const token = localStorage.getItem("token");
+            if (!token) {
+              setAuthMode("login");
+              return;
             }
+            // Navigate to schedule page with serviceId
+            router.push(`/schedule?serviceId=${id}`);
           }}
           className="ml-[2vw] sm:ml-[1vw] w-[67vw] sm:w-[23vw] h-full bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-[1vw] sm:rounded-[0.2vw] font-semibold font-manrope text-[3vw] sm:text-[0.9vw]"
         >

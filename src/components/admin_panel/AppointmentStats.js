@@ -15,15 +15,47 @@ const StatCard = ({ number, label }) => {
   );
 };
 
+import { useEffect, useState } from "react";
+import axios from "axios";
+
 const AppointmentStats = () => {
-  const stats = [
-    { number: "04", label: "Completed Appointments" },
-    { number: "08", label: "Remaining Appointments" },
-    { number: "02", label: "Missed Appointments" },
-    { number: "03", label: "Present Barbers" },
-    { number: "05", label: "Total Barbers" },
-  ];
-    
+  const [stats, setStats] = useState([
+    { number: "-", label: "Completed Appointments" },
+    { number: "-", label: "Remaining Appointments" },
+    { number: "-", label: "Missed Appointments" },
+    { number: "-", label: "Present Barbers" },
+    { number: "-", label: "Total Barbers" },
+  ]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await axios.get("http://localhost:5000/api/admin/stats");
+        const data = res.data;
+        setStats([
+          { number: data.completedAppointments, label: "Completed Appointments" },
+          { number: data.remainingAppointments, label: "Remaining Appointments" },
+          { number: data.missedAppointments, label: "Missed Appointments" },
+          { number: data.presentBarbers, label: "Present Barbers" },
+          { number: data.totalBarbers, label: "Total Barbers" },
+        ]);
+      } catch (err) {
+        // Optionally handle error
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStats();
+  }, []);
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-10">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#BB23DA]"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-[90vw] mx-auto overflow-auto scrollbar-hide">
       <div className="relative w-[150vw] md:w-auto mx-[1.1vw] my-[5vw] md:mb-[5vw] md:mt-[1vw]">
