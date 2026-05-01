@@ -162,10 +162,10 @@ const ServiceCard = ({ service }) => {
         <button
           className="flex-1 h-8 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white text-sm font-semibold rounded-md"
           onClick={() => {
-            if ((!user)) {
+            if (!user) {
               setAuthMode("login")
-            } else if (user?.role === "customer") {
-              router.push("/schedule");
+            } else {
+              router.push(`/schedule?serviceId=${service.id}`);
             }
           }}
         >

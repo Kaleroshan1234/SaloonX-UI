@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/router";
+import axios from "axios";
 import {
   MapPinIcon,
   PhoneIcon,
@@ -10,6 +12,7 @@ import {
   Bars3Icon,
   XMarkIcon,
 } from "@heroicons/react/24/solid";
+import { useAuth } from "@/context/AuthContext";
 
 // ✅ Calendar Component
 const Calendar = () => {
@@ -93,11 +96,144 @@ const Calendar = () => {
 
 // ✅ Main Component
 const Schedule = () => {
+  const router = useRouter();
+  const { user } = useAuth();
+  
+  // Debug: Log user state
+  console.log("Schedule - user:", user);
+  console.log("Schedule - localStorage token:", localStorage.getItem("token"));
+  
   const [selectedBarber, setSelectedBarber] = useState("Barber A");
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [selectedTime, setSelectedTime] = useState("1:00 to 1:30 PM");
+  // Time slot state
+  const [startHour, setStartHour] = useState(1);
+  const [startPeriod, setStartPeriod] = useState("AM");
+  const [endHour, setEndHour] = useState(2);
+  const [endPeriod, setEndPeriod] = useState("AM");
   const [searchQuery, setSearchQuery] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  
+  // Service and booking state
+  const [service, setService] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingMessage, setBookingMessage] = useState("");
+  const [userDetails, setUserDetails] = useState(null);
+
+  // Get serviceId from URL and fetch user details
+  useEffect(() => {
+    const serviceId = router.query.serviceId || router.query.id;
+    console.log("Service ID from URL:", serviceId);
+    if (serviceId) {
+      fetchService(serviceId);
+    } else {
+      setLoading(false);
+    }
+
+    // Fetch user details
+    const token = user?.token || localStorage.getItem("token");
+    if (token) {
+      const fetchUserDetails = async () => {
+        try {
+          const res = await axios.get("http://localhost:5000/api/auth/profile", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          setUserDetails(res.data.user);
+        } catch (error) {
+          console.error("Error fetching user details:", error);
+        }
+      };
+      fetchUserDetails();
+    }
+  }, [router.query]);
+
+  // Fetch service details
+  const fetchService = async (serviceId) => {
+    try {
+      setLoading(true);
+      console.log("Fetching service:", serviceId);
+      const res = await axios.get(`http://localhost:5000/api/service/${serviceId}`);
+      console.log("Service response:", res.data);
+      setService(res.data.service);
+    } catch (error) {
+      console.error("Error fetching service:", error);
+      setBookingMessage("Service not found");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Reset form after booking
+  const resetForm = () => {
+    setSelectedDate(new Date());
+    setStartHour(1);
+    setStartPeriod("AM");
+    setEndHour(2);
+    setEndPeriod("AM");
+    setSelectedBarber("Barber A");
+  };
+
+  // Handle booking
+  const handleBooking = async () => {
+    console.log("handleBooking called", { service, selectedDate, startHour, startPeriod, endHour, endPeriod, user: user?.token });
+
+    if (!service) {
+      setBookingMessage("Please select a service first");
+      return;
+    }
+    if (!selectedDate) {
+      setBookingMessage("Please select a date");
+      return;
+    }
+    if (!startHour || !startPeriod || !endHour || !endPeriod) {
+      setBookingMessage("Please select a valid time slot");
+      return;
+    }
+
+    // Format time slot string
+    const timeSlot = `${startHour}:00 ${startPeriod} to ${endHour}:00 ${endPeriod}`;
+
+    try {
+      setBookingLoading(true);
+      setBookingMessage("");
+
+      // Get token from localStorage or user object
+      const token = user?.token || localStorage.getItem("token");
+      console.log("Token:", token);
+
+      if (!token) {
+        setBookingMessage("Please login to book");
+        return;
+      }
+
+      const dateStr = selectedDate.toISOString().split('T')[0];
+      console.log("Booking request:", { serviceId: service.id, date: dateStr, time_slot: timeSlot });
+
+      const response = await axios.post(
+        `http://localhost:5000/api/booking/book/${service.id}`,
+        {
+          date: dateStr,
+          time_slot: timeSlot
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      console.log("Booking response:", response.data);
+      setBookingMessage("Booking created successfully!");
+      // Reset form after successful booking
+      resetForm();
+
+    } catch (error) {
+      console.error("Booking error:", error);
+      setBookingMessage(error.response?.data?.message || "Failed to create booking");
+    } finally {
+      setBookingLoading(false);
+    }
+  };
 
   const services = [
     "Haircut",
@@ -138,40 +274,54 @@ const Schedule = () => {
 
           {/* Heading */}
           <h2 className="absolute bottom-[20%] md:bottom-[14%] left-[5%] text-white font-poppins font-semibold text-[5vw] md:text-[3.15vw] leading-[7vw] md:leading-[3.5vw]">
-            Schedule time at Khushboo Salon
+            {service ? `Schedule time for ${service.name}` : "Schedule time at Khushboo Salon"}
           </h2>
           <h3 className="absolute w-[50vw] bottom-[8%] md:bottom-[5%] left-[5.12%] text-white font-poppins text-[3vw] md:text-[1.6vw] leading-[-15vw] md:leading-[2.4vw]">
-            Select service to see available times
+            {service ? `₹${service.price}` : "Select service to see available times"}
           </h3>
         </div>
       </section>
 
 
       {/* ✅ Services */}
-      <div className="max-w-4xl mx-auto px-4 mt-8">
-        <div className="relative mb-6">
-          <div className="absolute top-1/2 left-3 transform -translate-y-1/2 text-gray-500">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
-            </svg>
-          </div>
-          {/*search for services */}
-
-          <div className="relative rounded p-[1px] bg-gradient-to-l from-[#BB23DA] to-[#AD5389]"> 
-            <div className="relative rounded p-[1px] bg-gradient-to-l from-[#BB23DA] to-[#AD5389]">
-              <div className="absolute inset-y-0 left-3 flex items-center text-gray-500">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
-                </svg>
+      {service ? (
+        <div className="max-w-4xl mx-auto px-4 mt-8">
+          <div className="bg-white border border-gray-300 rounded-lg p-4">
+            <h2 className="font-poppins mb-4 text-lg text-gray-800">Selected Service</h2>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-semibold text-gray-800 text-lg">{service.name}</p>
+                <p className="text-gray-500">{service.category}</p>
               </div>
-              <input
-                type="text"
-                placeholder="Search for a service"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-3 py-3 rounded border border-gray-300 bg-white text-black focus:outline-none focus:ring-2 focus:ring-pink-300"
-              />
+              <p className="text-[#BB23DA] font-bold text-xl">₹{service.price}</p>
             </div>
+          </div>
+        </div>
+      ) : (
+        <div className="max-w-4xl mx-auto px-4 mt-8">
+          <div className="relative mb-6">
+            <div className="absolute top-1/2 left-3 transform -translate-y-1/2 text-gray-500">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
+              </svg>
+            </div>
+            {/*search for services */}
+
+            <div className="relative rounded p-[1px] bg-gradient-to-l from-[#BB23DA] to-[#AD5389]"> 
+              <div className="relative rounded p-[1px] bg-gradient-to-l from-[#BB23DA] to-[#AD5389]">
+                <div className="absolute inset-y-0 left-3 flex items-center text-gray-500">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
+                  </svg>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search for a service"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-3 py-3 rounded border border-gray-300 bg-white text-black focus:outline-none focus:ring-2 focus:ring-pink-300"
+                />
+              </div>
           </div>
         </div>
 
@@ -185,6 +335,7 @@ const Schedule = () => {
           ))}
         </div>
       </div>
+      )}
 
       {/* ✅ Barber + Calendar */}
       <div className="max-w-4xl mx-auto rounded p-6 mt-8 text-gray-800">
@@ -217,34 +368,95 @@ const Schedule = () => {
         </div>
       </div>
 
+{/* ✅ User Info Display */}
+{userDetails && (
+        <div className="max-w-4xl mx-auto px-4 mt-8">
+          <div className="bg-white border border-gray-300 rounded-lg p-4">
+            <h2 className="font-poppins mb-4 text-lg text-gray-800">Your Details</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-gray-500">Name</p>
+                <p className="font-semibold text-gray-800">{userDetails.name || "Not available"}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Phone Number</p>
+                <p className="font-semibold text-gray-800">{userDetails.phone_number || "Not available"}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ✅ Time + Save */}
       <div className="max-w-4xl mx-auto rounded p-6 mt-8 text-gray-800 mb-32">
         <div className="mb-6">
-          <h2 className="font-poppins mb-2 text-lg">Available Time</h2>
-          <div className="flex flex-wrap gap-3">
-            {times.map((time) => (
-              <button
-                key={time}
-                className={`px-4 py-2 rounded-full font-poppins transition ${
-                selectedTime === time
-                  ? "bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white"
-                  : "bg-white text-black hover:bg-gradient-to-l hover:from-[#BB23DA] hover:to-[#AD5389] hover:text-white"
-              }`}
-
-
-                onClick={() => setSelectedTime(time)}
+          <h2 className="font-poppins mb-2 text-lg">Select Time Slot</h2>
+          <div className="flex flex-col md:flex-row gap-4 items-center">
+            {/* Start Time */}
+            <div className="flex items-center gap-2">
+              <span className="font-poppins">From</span>
+              <select
+                value={startHour}
+                onChange={e => setStartHour(Number(e.target.value))}
+                className="px-2 py-2 rounded border border-gray-300 bg-white text-black focus:outline-none"
               >
-                {time}
-              </button>
-            ))}
+                {[...Array(12)].map((_, i) => (
+                  <option key={i+1} value={i+1}>{i+1}</option>
+                ))}
+              </select>
+              <select
+                value={startPeriod}
+                onChange={e => setStartPeriod(e.target.value)}
+                className="px-2 py-2 rounded border border-gray-300 bg-white text-black focus:outline-none"
+              >
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+            {/* End Time */}
+            <div className="flex items-center gap-2">
+              <span className="font-poppins">To</span>
+              <select
+                value={endHour}
+                onChange={e => setEndHour(Number(e.target.value))}
+                className="px-2 py-2 rounded border border-gray-300 bg-white text-black focus:outline-none"
+              >
+                {[...Array(12)].map((_, i) => (
+                  <option key={i+1} value={i+1}>{i+1}</option>
+                ))}
+              </select>
+              <select
+                value={endPeriod}
+                onChange={e => setEndPeriod(e.target.value)}
+                className="px-2 py-2 rounded border border-gray-300 bg-white text-black focus:outline-none"
+              >
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
           </div>
         </div>
 
         <div className="text-center">
-          <button className="bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white rounded-[8px] font-poppins text-[14px] hover:opacity-90 px-6 py-3 w-[180px]">
-            Save
+          <button 
+            onClick={handleBooking}
+            disabled={bookingLoading}
+            className="bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white rounded-[8px] font-poppins text-[14px] hover:opacity-90 px-6 py-3 w-[180px] disabled:opacity-50"
+          >
+            {bookingLoading ? "Booking..." : "Book Service"}
           </button>
         </div>
+        
+        {/* Booking Message */}
+        {bookingMessage && (
+          <div className={`text-center mt-4 p-3 rounded ${
+            bookingMessage.includes("success") 
+              ? "bg-green-100 text-green-700" 
+              : "bg-red-100 text-red-700"
+          }`}>
+            {bookingMessage}
+          </div>
+        )}
       </div>
     </div>
   );

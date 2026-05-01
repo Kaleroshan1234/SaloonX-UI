@@ -117,7 +117,8 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem('token');
+        // Get token from localStorage or user context
+        const token = localStorage.getItem('token') || user?.token;
         if (!token) return;
 
         const response = await axios.get("http://localhost:5000/api/owner/get-profile", {

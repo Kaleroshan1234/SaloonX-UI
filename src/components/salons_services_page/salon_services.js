@@ -201,6 +201,7 @@ const SalonServices = () => {
 export default SalonServices;
 
 const ProductCard = ({
+  id,
   image,
   title,
   subtitle,
@@ -280,12 +281,19 @@ const ProductCard = ({
         <button className="w-[10vw] sm:w-[3.5vw] h-full bg-white border border-[#D0D5DD] rounded-[1vw] sm:rounded-[0.2vw] flex items-center justify-center">
           <ShoppingCart className="w-[3.5vw] sm:w-[1.3vw]" color="#A0A0A0" />
         </button>
-        <button 
-          onClick={() => {
-            if ((!user)) {
-              setAuthMode("login")
-            } else if (user?.role === "customer") {
-              router.push("/schedule");
+        <button
+          onClick={async () => {
+            // Debug logging
+            console.log("Book Now user:", user);
+            let token = user?.token || localStorage.getItem("token");
+            // Try user.role, user.type, then localStorage
+            let role = user?.role || user?.type || localStorage.getItem("role");
+            console.log("Book Now token:", token);
+            console.log("Book Now role:", role);
+            if (token && role === "customer") {
+              router.push(`/schedule?serviceId=${id}`);
+            } else {
+              setAuthMode("login");
             }
           }}
           className="ml-[2vw] sm:ml-[1vw] w-[67vw] sm:w-[23vw] h-full bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-[1vw] sm:rounded-[0.2vw] font-semibold font-manrope text-[3vw] sm:text-[0.9vw]">

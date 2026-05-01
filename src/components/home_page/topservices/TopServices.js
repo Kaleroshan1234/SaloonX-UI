@@ -152,10 +152,11 @@ const ServiceCard = ({ salon }) => {
         </button>
         <button 
           onClick={(e) => {
-            if ((!user)) {
-              setAuthMode("login")
-            } else if (user?.role === "customer") {
-              router.push("/schedule");
+          const token = localStorage.getItem("token");
+           if (!user || !user.role) {
+              setAuthMode("login");
+            } else if (user.role === "customer") {
+              router.push(`/schedule?serviceId=${salon.id}`);
             }
             e.stopPropagation();
           }}

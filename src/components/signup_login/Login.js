@@ -42,7 +42,11 @@ const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
         profile_image: data.user.profile_image,
       });
 
-      setUser(data.user);
+      // Include token in user context
+      setUser({
+        ...data.user,
+        token: data.token
+      });
       onClose();
 
       if (data.user.role === 'owner') {

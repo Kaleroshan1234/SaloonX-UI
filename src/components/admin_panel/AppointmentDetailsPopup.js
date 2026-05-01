@@ -1,7 +1,13 @@
 import React from "react";
 
-const AppointmentDetailsPopup = ({ isOpen, onClose }) => {
+const AppointmentDetailsPopup = ({ isOpen, onClose, booking }) => {
   if (!isOpen) return null;
+
+  // Default values for fees
+  const serviceCharge = booking?.service_charge || 80;
+  const platformFee = booking?.platform_fee || 0;
+  const gst = booking?.gst || 0;
+  const total = booking?.total || serviceCharge + platformFee + gst;
 
   return (
     <div className="fixed inset-0 flex justify-center items-center bg-black bg-opacity-50 z-50">
@@ -15,23 +21,23 @@ const AppointmentDetailsPopup = ({ isOpen, onClose }) => {
 
         {/* Details Section */}
         <div className="flex flex-col gap-[1rem]">
-          <DetailRow label="Name" value="Roshan Kale" />
-          <DetailRow label="Service" value="Hair Cut" />
-          <DetailRow label="Barber" value="Barber A" />
-          <DetailRow label="Time" value="12:00 Pm - 12:30 Pm" />
-          <DetailRow label="Date" value="08/01/2025" />
+          <DetailRow label="Name" value={booking?.name || "N/A"} />
+          <DetailRow label="Service" value={booking?.service_name || "N/A"} />
+          <DetailRow label="Barber" value={booking?.barber || "Not assigned"} />
+          <DetailRow label="Time" value={booking?.time_slot || "N/A"} />
+          <DetailRow label="Date" value={booking?.date || "N/A"} />
 
           {/* Divider */}
           <hr className="border border-[#B4B4B4] my-[1rem]" />
 
-          <DetailRow label="Service Charge" value="Rs. 80/-" />
-          <DetailRow label="Platform Fee" value="Rs. 0.0/-" />
-          <DetailRow label="GST" value="Rs. 0.0/-" />
+          <DetailRow label="Service Charge" value={`Rs. ${serviceCharge}/-`} />
+          <DetailRow label="Platform Fee" value={`Rs. ${platformFee.toFixed(1)}/-`} />
+          <DetailRow label="GST" value={`Rs. ${gst.toFixed(1)}/-`} />
 
           {/* Divider */}
           <hr className="border border-[#B4B4B4] my-[1rem]" />
 
-          <DetailRow label="Total" value="Rs. 80/-" isBold />
+          <DetailRow label="Total" value={`Rs. ${total}/-`} isBold />
         </div>
 
         {/* Close Button */}
