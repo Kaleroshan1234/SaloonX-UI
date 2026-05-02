@@ -3,24 +3,29 @@ import Image from 'next/image';
 import { FaPhoneAlt } from 'react-icons/fa';
 import { IoIosMail } from 'react-icons/io';
 import { MdLocationOn, MdLocationPin, MdPlace } from "react-icons/md";
+import { useAuth } from '@/context/AuthContext';
 
 const Footer = () => {
+  const { user } = useAuth();
+
   return (
     <div className="relative w-full text-white font-poppins bg-white">
       {/* CTA Banner */}
-      <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] md:w-[85%] h-[20%] md:h-[40%] bg-[#BB23DA] flex flex-row items-center justify-between px-[6vw] md:px-14 lg:px-[130px] py-0 md:py-0 z-10 shadow-lg text-left">
-        <div className="w-[35vw] py-[10vw] mb-0 md:mb-0">
-          <h2 className="text-[14px] md:text-[2.5vw] font-semibold leading-[18px] md:leading-[3vw] max-w-[40vw] w-[25vw] md:w-[60vw] lg:leading-[42px] mt-1">
-            Register Your Salon At BarberX
-          </h2>
-          <p className="mt-2 text-[10px] md:text-[16px] lg:text-[19.6px] leading-[14px] md:leading-[20px] lg:leading-[26px] w-[50vw] md:w-[40vw] md:mx-0">
-            Register As Salon Owner And Get Appointments Online And Boost Your Business.
-          </p>
+      {!user && (
+        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] md:w-[85%] h-[20%] md:h-[40%] bg-[#BB23DA] flex flex-row items-center justify-between px-[6vw] md:px-14 lg:px-[130px] py-0 md:py-0 z-10 shadow-lg text-left">
+          <div className="w-[35vw] py-[10vw] mb-0 md:mb-0">
+            <h2 className="text-[14px] md:text-[2.5vw] font-semibold leading-[18px] md:leading-[3vw] max-w-[40vw] w-[25vw] md:w-[60vw] lg:leading-[42px] mt-1">
+              Register Your Salon At BarberX
+            </h2>
+            <p className="mt-2 text-[10px] md:text-[16px] lg:text-[19.6px] leading-[14px] md:leading-[20px] lg:leading-[26px] w-[50vw] md:w-[40vw] md:mx-0">
+              Register As Salon Owner And Get Appointments Online And Boost Your Business.
+            </p>
+          </div>
+          <button className="bg-white text-black font-medium text-[8px] md:text-[12.4px] lg:text-[19.4px] px-4 md:px-[51.8px] py-2 md:py-[17.3px] rounded-[0.6vw]">
+            Get Listed
+          </button>
         </div>
-        <button className="bg-white text-black font-medium text-[8px] md:text-[12.4px] lg:text-[19.4px] px-4 md:px-[51.8px] py-2 md:py-[17.3px] rounded-[0.6vw]">
-          Get Listed
-        </button>
-      </div>
+      )}
 
       {/* Footer Main Section */}
       <div className="relative w-full bg-[#2C0035] px-6 md:px-[10%] pt-[20%] md:pt-[6vw] pb-[5%] md:pb-[2%] flex flex-col gap-4 md:gap-8">

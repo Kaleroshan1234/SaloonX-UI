@@ -15,11 +15,10 @@ import {
 import { useAuth } from "@/context/AuthContext";
 
 // ✅ Calendar Component
-const Calendar = () => {
+const Calendar = ({ selectedDate, onDateSelect }) => {
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
-  const [selectedDate, setSelectedDate] = useState(null);
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -50,7 +49,8 @@ const Calendar = () => {
   };
 
   const handleDateClick = (day) => {
-    setSelectedDate(new Date(currentYear, currentMonth, day));
+    const newDate = new Date(currentYear, currentMonth, day);
+    onDateSelect(newDate);
   };
 
   const daysInMonth = getDaysInMonth(currentMonth, currentYear);
@@ -62,10 +62,10 @@ const Calendar = () => {
 
   return (
     <div className="w-full max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-4">
-      <div className="flex justify-between items-center mb-4">
-        <button onClick={prevMonth} className="text-gray-600 hover:text-black">&lt;</button>
+      <div className="flex justify-between items-center mb-4 text-black">
+        <button onClick={prevMonth} className="text-gray-600 hover:text-black font-bold p-2">&lt;</button>
         <h2 className="text-lg font-bold">{monthNames[currentMonth]} {currentYear}</h2>
-        <button onClick={nextMonth} className="text-gray-600 hover:text-black">&gt;</button>
+        <button onClick={nextMonth} className="text-gray-600 hover:text-black font-bold p-2">&gt;</button>
       </div>
 
       <div className="grid grid-cols-7 gap-2 text-center text-sm font-semibold text-gray-600 mb-2">
@@ -75,20 +75,24 @@ const Calendar = () => {
       </div>
 
       <div className="grid grid-cols-7 gap-2 text-center">
-        {calendarDays.map((day, idx) => (
-          <div
-            key={idx}
-            className={`h-10 flex items-center justify-center rounded-full cursor-pointer transition-all 
-              ${day === null ? '' :
-              (selectedDate?.getDate() === day &&
-              selectedDate?.getMonth() === currentMonth &&
-              selectedDate?.getFullYear() === currentYear
-              ? 'bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white' : 'hover:bg-pink-100')}`}
-            onClick={() => day && handleDateClick(day)}
-          >
-            {day || ''}
-          </div>
-        ))}
+        {calendarDays.map((day, idx) => {
+          const isSelected = selectedDate && 
+                            selectedDate.getDate() === day && 
+                            selectedDate.getMonth() === currentMonth && 
+                            selectedDate.getFullYear() === currentYear;
+          
+          return (
+            <div
+              key={idx}
+              className={`h-10 flex items-center justify-center rounded-full cursor-pointer transition-all text-black
+                ${day === null ? '' :
+                (isSelected ? 'bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white font-bold shadow-md' : 'hover:bg-pink-100')}`}
+              onClick={() => day && handleDateClick(day)}
+            >
+              {day || ''}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -112,6 +116,7 @@ const Schedule = () => {
   const [endPeriod, setEndPeriod] = useState("AM");
   const [searchQuery, setSearchQuery] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [barbers, setBarbers] = useState([]);
   
   // Service and booking state
   const [service, setService] = useState(null);
@@ -155,6 +160,12 @@ const Schedule = () => {
       const res = await axios.get(`http://localhost:5000/api/service/${serviceId}`);
       console.log("Service response:", res.data);
       setService(res.data.service);
+      if (res.data.salon && res.data.salon.barber_names) {
+        setBarbers(res.data.salon.barber_names);
+        if (res.data.salon.barber_names.length > 0) {
+          setSelectedBarber(res.data.salon.barber_names[0]);
+        }
+      }
     } catch (error) {
       console.error("Error fetching service:", error);
       setBookingMessage("Service not found");
@@ -170,7 +181,11 @@ const Schedule = () => {
     setStartPeriod("AM");
     setEndHour(2);
     setEndPeriod("AM");
-    setSelectedBarber("Barber A");
+    if (barbers.length > 0) {
+      setSelectedBarber(barbers[0]);
+    } else {
+      setSelectedBarber("");
+    }
   };
 
   // Handle booking
@@ -199,37 +214,49 @@ const Schedule = () => {
 
       // Get token from localStorage or user object
       const token = user?.token || localStorage.getItem("token");
-      console.log("Token:", token);
-
       if (!token) {
         setBookingMessage("Please login to book");
+        setBookingLoading(false);
         return;
       }
 
       const dateStr = selectedDate.toISOString().split('T')[0];
       console.log("Booking request:", { serviceId: service.id, date: dateStr, time_slot: timeSlot });
 
-      const response = await axios.post(
-        `http://localhost:5000/api/booking/book/${service.id}`,
-        {
+      // Use validateStatus to prevent axios from throwing on 400 errors
+      // This prevents the Next.js error overlay from appearing
+      const response = await axios({
+        method: 'post',
+        url: `http://localhost:5000/api/booking/book/${service.id}`,
+        data: {
           date: dateStr,
-          time_slot: timeSlot
+          time_slot: timeSlot,
+          barber: selectedBarber
         },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      );
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        validateStatus: (status) => status < 500 // Only throw for server errors (500+)
+      });
 
-      console.log("Booking response:", response.data);
-      setBookingMessage("Booking created successfully!");
-      // Reset form after successful booking
-      resetForm();
+      if (response.status >= 400) {
+        console.error("Booking failed with status:", response.status, response.data);
+        const errorMsg = response.data?.message || "Slot might be already booked. Please try another slot.";
+        
+        // Show alert as a popup
+        alert(`Booking Failed: ${errorMsg}`);
+        setBookingMessage(errorMsg);
+      } else {
+        console.log("Booking response:", response.data);
+        setBookingMessage("Booking created successfully!");
+        // Reset form after successful booking
+        resetForm();
+      }
 
     } catch (error) {
-      console.error("Booking error:", error);
-      setBookingMessage(error.response?.data?.message || "Failed to create booking");
+      console.error("System/Network error:", error);
+      alert("System Error: Unable to connect to server. Please check your internet connection.");
+      setBookingMessage("System error occurred. Please try again later.");
     } finally {
       setBookingLoading(false);
     }
@@ -244,7 +271,7 @@ const Schedule = () => {
     "Hair Curls",
   ];
 
-  const barbers = ["Barber A", "Barber B", "Barber C", "Barber D", "Barber E"];
+  // const barbers = ["Barber A", "Barber B", "Barber C", "Barber D", "Barber E"];
 
   const times = [
     "1:00 to 1:30 PM",
@@ -363,7 +390,7 @@ const Schedule = () => {
         <div className="mb-6">
           <h2 className="font-poppins mb-2 text-lg">Select Date</h2>
           <div className="flex justify-center">
-            <Calendar />
+            <Calendar selectedDate={selectedDate} onDateSelect={setSelectedDate} />
           </div>
         </div>
       </div>

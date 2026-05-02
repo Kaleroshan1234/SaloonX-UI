@@ -181,6 +181,7 @@ const NavBar = () => {
               name={ user?.name || "Xyz" }
               email={ user?.email }
               avatar={ user?.profile_image || "https://i.pravatar.cc/150?img=32" }
+              role={ user?.role }
               onProfileClick={() => {
                 if (user?.role === "owner") {
                   router.push("/ownr_profile");
@@ -192,6 +193,9 @@ const NavBar = () => {
                 if (user?.role === "owner") {
                   window.location.href = "/admin_panel";
                 }
+              }}
+              onMyBookingsClick={() => {
+                router.push("/cstmr_profile?tab=bookings");
               }}
               onLogoutClick={() => { 
                 clearSession();
@@ -257,9 +261,10 @@ const NavBar = () => {
         <>
           <div className="lg:hidden md:hidden block my-auto">
             <ProfileDropdown
-              name="Xyz"
+              name={ user?.name || "Xyz" }
               email={ user?.email }
-              avatar="https://i.pravatar.cc/150?img=32"
+              avatar={ user?.profile_image || "https://i.pravatar.cc/150?img=32" }
+              role={ user?.role }
               onProfileClick={() => {
                 if (user?.role === "owner") {
                   router.push("/ownr_profile");
@@ -272,6 +277,9 @@ const NavBar = () => {
                   router.push("/ownr_dashboard");
                   router.reload();
                 }
+              }}
+              onMyBookingsClick={() => {
+                router.push("/cstmr_profile?tab=bookings");
               }}
               onLogoutClick={() => { 
                 clearSession(); 

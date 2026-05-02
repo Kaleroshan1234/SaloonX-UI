@@ -4,21 +4,22 @@ import Cookies from "js-cookie";
 export function saveSession({ id, token, role, phone, email, name, profile_image }) {
   // LocalStorage (for quick client-side access)
   if (id) localStorage.setItem("userId", id);
-  localStorage.setItem("token", token);
-  localStorage.setItem("role", role);
-  localStorage.setItem("phone", phone);
+  if (token && token !== "undefined") localStorage.setItem("token", token);
+  if (role) localStorage.setItem("role", role);
+  if (phone) localStorage.setItem("phone", phone);
   if (email) localStorage.setItem("email", email);
   if (name) localStorage.setItem("name", name);
   if (profile_image) localStorage.setItem("profile_image", profile_image);
 
   // Cookies (for SSR and API requests)
-  if (id) Cookies.set("userId", id, { expires: 7 });
-  Cookies.set("token", token, { expires: 7 }); // 7 days expiry
-  Cookies.set("role", role, { expires: 7 });
-  Cookies.set("phone", phone, { expires: 7 });
-  if (email) Cookies.set("email", email, { expires: 7 });
-  if (name) Cookies.set("name", name, { expires: 7 });
-  if (profile_image) Cookies.set("profile_image", profile_image, { expires: 7 });
+  const cookieOptions = { expires: 365, path: '/' };
+  if (id) Cookies.set("userId", id, cookieOptions);
+  if (token && token !== "undefined") Cookies.set("token", token, cookieOptions);
+  if (role) Cookies.set("role", role, cookieOptions);
+  if (phone) Cookies.set("phone", phone, cookieOptions);
+  if (email) Cookies.set("email", email, cookieOptions);
+  if (name) Cookies.set("name", name, cookieOptions);
+  if (profile_image) Cookies.set("profile_image", profile_image, cookieOptions);
 }
 
 // Clear session from both localStorage + Cookies
@@ -42,9 +43,12 @@ export function clearSession() {
 
 // Get session (client-side only!)
 export function getSession() {
+  const token = localStorage.getItem("token") || Cookies.get("token") || null;
+  const isInvalidToken = token === "undefined" || token === "null";
+
   return {
     id: localStorage.getItem("userId") || Cookies.get("userId") || null,
-    token: localStorage.getItem("token") || Cookies.get("token") || null,
+    token: isInvalidToken ? null : token,
     role: localStorage.getItem("role") || Cookies.get("role") || null,
     phone: localStorage.getItem("phone") || Cookies.get("phone") || null,
     email: localStorage.getItem("email") || Cookies.get("email") || null,

@@ -68,19 +68,24 @@ const Hero_SS = ({ image }) => {
           </p>
 
           {/* Search Box */}
-          <div className="relative w-full h-[5.3vw] bg-white border border-[#B4B4B4] rounded-[0.93vw]">
-            <p className="absolute top-[1.45vw] left-[1.85vw] text-[1.2vw] text-[#A0A0A0] font-poppins">
-              Search For Services
-            </p>
+          <div className="relative w-full h-[5.3vw] bg-white border border-[#B4B4B4] rounded-[0.93vw] flex items-center px-[1.85vw]">
+            <input 
+              type="text"
+              placeholder="Search For Salons or Services"
+              className="w-full h-full bg-transparent outline-none text-[1.2vw] text-[#353535] font-poppins placeholder-[#A0A0A0]"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  router.push(`/salons?search=${encodeURIComponent(e.target.value)}`);
+                }
+              }}
+            />
             {!user && (
-              <>
-                <button 
-                  onClick={() => router.push("/get_listed") }
-                  className="absolute right-[0.3vw] top-[0.6vw] w-[8.4vw] h-[4vw] bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white text-[1.2vw] font-bold rounded-[0.5vw]"
-                >
-                  Get Listed
-                </button>
-              </>
+              <button 
+                onClick={() => router.push("/get_listed") }
+                className="absolute right-[0.3vw] top-[0.6vw] w-[8.4vw] h-[4vw] bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white text-[1.2vw] font-bold rounded-[0.5vw]"
+              >
+                Get Listed
+              </button>
             )}
           </div>
         </div>
@@ -146,18 +151,23 @@ const Hero_SS = ({ image }) => {
           </p>
 
           {/* Search Box */}
-          <div className="relative w-full h-[11.3vw] bg-white border border-[#B4B4B4] rounded-[1.96vw]">
-            <p className="absolute top-[3.2vw] left-[3.86vw] text-[2.45vw] text-[#A0A0A0] font-poppins">
-              Search For Services
-            </p>
+          <div className="relative w-full h-[11.3vw] bg-white border border-[#B4B4B4] rounded-[1.96vw] flex items-center px-[3.86vw]">
+            <input 
+              type="text"
+              placeholder="Search For Salons or Services"
+              className="w-full h-full bg-transparent outline-none text-[2.45vw] text-[#353535] font-poppins placeholder-[#A0A0A0]"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  router.push(`/salons?search=${encodeURIComponent(e.target.value)}`);
+                }
+              }}
+            />
             {!user && (
-              <>
-                <button 
-                  onClick={() => router.push("/get_listed") }
-                  className="absolute right-[1.13vw] top-[1.36vw] w-[17.93vw] h-[8.55vw] bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white text-[2.45vw] font-bold rounded-[0.98vw]">
-                  Get Listed
-                </button>
-              </>
+              <button 
+                onClick={() => router.push("/get_listed") }
+                className="absolute right-[1.13vw] top-[1.36vw] w-[17.93vw] h-[8.55vw] bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white text-[2.45vw] font-bold rounded-[0.98vw]">
+                Get Listed
+              </button>
             )}
           </div>
         </div>

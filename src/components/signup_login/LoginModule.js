@@ -44,12 +44,12 @@ export default function LoginPage() {
       });
 
       if (data.user.role === 'owner') {
-        await router.replace('/admin_panel');
+        await router.replace('/ownr_profile');
       } else {
         await router.replace('/');
       }
     } catch (error) {
-      setError(error.response?.data?.message || "Login failed");
+      alert(error.response?.data?.message || "Login failed");
     }
   };
 
@@ -112,7 +112,6 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {error && <p className="text-red-500 text-center text-sm">{error}</p>}
 
             <button type="submit" className="w-full mt-6 bg-pink-700 text-white py-2 rounded-lg hover:opacity-90 transition duration-300">
               Login
@@ -123,23 +122,6 @@ export default function LoginPage() {
             Already have an account? <a onClick={() => router.push(role === 'owner' ? '/owner-signup' : '/signup')} className="text-blue-500 cursor-pointer">Register</a>
           </p>
 
-          <div className="flex items-center my-4">
-            <hr className="flex-grow border-gray-300" />
-            <span className="px-3 text-gray-500">Or continue with</span>
-            <hr className="flex-grow border-gray-300" />
-          </div>
-
-          <div className="flex justify-center space-x-4">
-            <button className="p-2 bg-blue-600 text-white rounded-full">
-              <FaFacebook className="w-5 h-5" />
-            </button>
-            <button className="p-2 bg-red-500 text-white rounded-full">
-              <FaGoogle className="w-5 h-5" />
-            </button>
-            <button className="p-2 bg-blue-400 text-white rounded-full">
-              <FaTwitter className="w-5 h-5" />
-            </button>
-          </div>
 
           <p className="mt-4 text-xs text-gray-500 text-center">
             By continuing, you agree to the <span className="font-semibold">SalonX's Terms</span> and{" "}
@@ -188,12 +170,12 @@ function MobileLoginModule() {
       setUser(data.user);
 
       if (data.user.role === 'owner') {
-        await router.replace('/admin_panel');
+        await router.replace('/ownr_profile');
       } else {
         await router.replace('/');
       }
     } catch (error) {
-      setError(error.response?.data?.message || "Login failed");
+      alert(error.response?.data?.message || "Login failed");
     }
   };
 
@@ -234,7 +216,6 @@ function MobileLoginModule() {
             </button>
           </div>
 
-          {error && <p className="text-red-500 text-center text-sm mt-2">{error}</p>}
 
           <button type="submit" className="w-full mt-4 p-2 bg-pink-700 text-white rounded-md">
             Login
@@ -245,17 +226,6 @@ function MobileLoginModule() {
           Already have an account? <a onClick={() => router.push(role === 'owner' ? '/owner-signup' : '/signup')} className="text-blue-500">Register</a>
         </p>
 
-        <div className="flex items-center my-4">
-          <div className="flex-1 border-b"></div>
-          <p className="text-xs text-gray-500 px-2">Or Continue with</p>
-          <div className="flex-1 border-b"></div>
-        </div>
-
-        <div className="flex justify-center space-x-4">
-          <button className="p-2 border rounded-full"><FaGoogle className="text-red-500" /></button>
-          <button className="p-2 border rounded-full"><FaFacebook className="text-blue-500" /></button>
-          <button className="p-2 border rounded-full"><FaTwitter className="text-blue-400" /></button>
-        </div>
 
         <p className="text-xs text-center mt-4 text-gray-500">
           By continuing, you agree to the SalonX's <a href="#" className="text-blue-500">Terms</a> and <a href="#" className="text-blue-500">Privacy Policy</a>.

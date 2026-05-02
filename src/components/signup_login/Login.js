@@ -136,17 +136,6 @@ const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
             </span>
           </div>
           
-          <div className="flex items-center my-4">
-            <hr className="flex-grow border-gray-300" />
-            <span className="px-3 text-[0.6rem] text-gray-500">Or continue with</span>
-            <hr className="flex-grow border-gray-300" />
-          </div>
-
-          <div className="flex justify-center space-x-6 mt-2">
-              <Image src="/fb.png" alt="Facebook" width={32} height={32} />
-              <Image src="/google.png" alt="Google" width={32} height={32} />
-              <Image src="/twitter.png" alt="Twitter" width={32} height={32} />
-            </div>
         </div>
 
         {/* Image Side */}

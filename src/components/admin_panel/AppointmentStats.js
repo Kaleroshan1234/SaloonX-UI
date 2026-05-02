@@ -15,8 +15,9 @@ const StatCard = ({ number, label }) => {
   );
 };
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
+import useSocketEvents from "@/hooks/useSocketEvents";
 
 const AppointmentStats = () => {
   const [stats, setStats] = useState([
@@ -28,26 +29,38 @@ const AppointmentStats = () => {
   ]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await axios.get("http://localhost:5000/api/admin/stats");
-        const data = res.data;
-        setStats([
-          { number: data.completedAppointments, label: "Completed Appointments" },
-          { number: data.remainingAppointments, label: "Remaining Appointments" },
-          { number: data.missedAppointments, label: "Missed Appointments" },
-          { number: data.presentBarbers, label: "Present Barbers" },
-          { number: data.totalBarbers, label: "Total Barbers" },
-        ]);
-      } catch (err) {
-        // Optionally handle error
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchStats();
+  const fetchStats = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const res = await axios.get("http://localhost:5000/api/admin/stats", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = res.data;
+      setStats([
+        { number: data.completedAppointments, label: "Completed Appointments" },
+        { number: data.pendingRequests, label: "Pending Requests" },
+        { number: data.remainingAppointments, label: "Accepted Appointments" },
+        { number: data.presentBarbers, label: "Present Barbers" },
+        { number: data.totalBarbers, label: "Total Barbers" },
+      ]);
+    } catch (err) {
+      console.error("Error fetching stats:", err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  // Refresh stats in real-time
+  useSocketEvents({
+    onNewBooking: fetchStats,
+    onBookingUpdated: fetchStats
+  });
   if (loading) {
     return (
       <div className="flex justify-center items-center py-10">

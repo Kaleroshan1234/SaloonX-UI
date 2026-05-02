@@ -114,7 +114,7 @@ const ServiceCard = ({ service }) => {
   return (
     <div className="snap-start flex-shrink-0  max-w-[80vw] md:w-[34vw] lg:w-[25vw]  bg-white border border-[#A0A0A0] rounded-md p-2 md:p-4">
       
-      <div onClick={() => router.push("/s_services")} >
+      <div onClick={() => router.push(`/s_services?salonId=${service.salon_id}`)} >
       
         {/* Image */}
         <div className="relative h-[120px] lg:h-[140px] w-full rounded-md overflow-hidden mb-2">
@@ -145,10 +145,14 @@ const ServiceCard = ({ service }) => {
 
           {/* Rating and Reviews */}
           <div className="flex items-center mt-2 gap-2">
-            <Star className="w-4 h-4 text-[#FFC64A]" />
-            <span className="text-sm lg:text-xs font-semibold text-[#353535]">4.5 / 5</span>
+            <Star className="w-4 h-4 text-[#FFC64A] fill-[#FFC64A]" />
+            <span className="text-sm lg:text-xs font-semibold text-[#353535]">
+              {service.owner?.rating_count > 0 ? (service.owner.total_rating / service.owner.rating_count).toFixed(1) : "0.0"} / 5
+            </span>
             <div className="flex ml-2 -space-x-2">
-              <div className="w-8 lg:w-6 h-8 lg:h-6 bg-[#BB23DA] rounded-full text-white text-[8px] flex items-center justify-center">128+</div>
+              <div className="w-8 lg:w-6 h-8 lg:h-6 bg-[#BB23DA] rounded-full text-white text-[8px] flex items-center justify-center">
+                {service.owner?.rating_count || 0}+
+              </div>
             </div>
           </div>
         </div>

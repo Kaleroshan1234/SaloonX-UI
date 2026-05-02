@@ -136,10 +136,14 @@ const ServiceCard = ({ salon }) => {
 
           {/* Rating and Reviews */}
           <div className="flex items-center mt-2 gap-2">
-            <Star className="w-4 h-4 text-[#FFC64A]" />
-            <span className="text-sm lg:text-xs font-semibold text-[#353535]">4.5 / 5</span>
+            <Star className="w-4 h-4 text-[#FFC64A] fill-[#FFC64A]" />
+            <span className="text-sm lg:text-xs font-semibold text-[#353535]">
+              {salon.rating_count > 0 ? (salon.total_rating / salon.rating_count).toFixed(1) : "0.0"} / 5
+            </span>
             <div className="flex ml-2 -space-x-2">
-              <div className="w-8 lg:w-6 h-8 lg:h-6 bg-[#BB23DA] rounded-full text-white text-[8px] flex items-center justify-center">128+</div>
+              <div className="w-8 lg:w-6 h-8 lg:h-6 bg-[#BB23DA] rounded-full text-white text-[8px] flex items-center justify-center">
+                {salon.rating_count || 0}+
+              </div>
             </div>
           </div>
         </div>
@@ -156,7 +160,7 @@ const ServiceCard = ({ salon }) => {
            if (!user || !user.role) {
               setAuthMode("login");
             } else if (user.role === "customer") {
-              router.push(`/schedule?serviceId=${salon.id}`);
+              router.push(`/s_services?salonId=${salon.id}&salonName=${encodeURIComponent(salon.salonName || salon.name)}`);
             }
             e.stopPropagation();
           }}

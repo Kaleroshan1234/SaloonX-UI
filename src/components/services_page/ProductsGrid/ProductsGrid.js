@@ -39,6 +39,7 @@ const ProductsGrid = () => {
               '/images/profile/p3.png',
               '/images/profile/p4.png',
             ],
+            salon_id: s.salon_id,
           }));
           setServices(mappedServices);
         } catch (error) {
@@ -166,7 +167,7 @@ const ProductCard = ({
     <div className="relative w-[82vw] sm:w-[28vw] h-[72vw] sm:h-[24.432vw] bg-white border border-[#A0A0A0] rounded-[2vw] sm:rounded-[0.3vw] p-[2.5vw] sm:p-[1vw] box-border">
       {/* Container */}
       <div 
-        onClick={() => router.push("/s_services")}
+        onClick={() => router.push(`/s_services?salonId=${services.find(s => s.id === id)?.salon_id}`)}
         className="absolute top-[2.5vw] sm:top-[1vw] left-[2.5vw] sm:left-[1vw] w-[77vw] sm:w-[26vw] h-[52vw] sm:h-[20vw]"
       >
         

@@ -127,28 +127,26 @@ const AppointmentCardMobile = ({ id, name, service_name, barber, time_slot, date
 
 // Main Component
 const RecentFlights = () => {
-  const [appointments, setAppointments] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchAcceptedBookings = useCallback(async () => {
+  const fetchAllBookings = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        console.log("RecentFlights - No token found");
         setLoading(false);
         return;
       }
 
-      const res = await axios.get("http://localhost:5000/api/booking/accepted-bookings", {
+      const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      console.log("RecentFlights - Accepted bookings received:", res.data.bookings?.length);
-      setAppointments(res.data.bookings || []);
+      console.log("RecentFlights: Fetched all bookings:", res.data.bookings?.length);
+      setBookings(res.data.bookings || []);
     } catch (err) {
-      console.error("Error fetching accepted bookings:", err);
-      console.error("Error response:", err.response?.data);
+      console.error("Error fetching bookings:", err);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -156,114 +154,140 @@ const RecentFlights = () => {
   }, []);
 
   useEffect(() => {
-    fetchAcceptedBookings();
-  }, [fetchAcceptedBookings]);
+    fetchAllBookings();
+  }, [fetchAllBookings]);
 
-  // Real-time updates for accepted bookings
   useSocketEvents({
-    onNewBooking: () => {
-      fetchAcceptedBookings();
-    },
-    onBookingUpdated: () => {
-      fetchAcceptedBookings();
-    }
+    onNewBooking: fetchAllBookings,
+    onBookingUpdated: fetchAllBookings
   });
 
-  // Transform API data to match component props
-  const appointmentsData = appointments.map((booking, index) => ({
-    id: index + 1,
-    name: booking.user_name || "Unknown",
-    service_name: booking.service_name || "Service",
-    barber: booking.barber || "Not assigned",
-    time_slot: booking.time_slot || "Not specified",
-    date: booking.date || "Not specified",
-    service_charge: booking.service_charge || 0,
-    platform_fee: booking.platform_fee || 0,
-    gst: booking.gst || 0,
-    total: booking.total || booking.service_charge || 0
-  }));
+  const handleUpdateStatus = async (bookingId, status) => {
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(
+        `http://localhost:5000/api/booking/update-status/${bookingId}`,
+        { status },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchAllBookings();
+    } catch (err) {
+      console.error("Error updating booking status:", err);
+    }
+  };
 
-  console.log("RecentFlights - appointmentsData:", appointmentsData);
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-  if (loading) {
-    return (
-      <div className="w-[100vw] mx-auto">
-        <div className="hidden md:flex flex-col w-[90vw] mx-auto mb-[15vw] bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
-          <h2 className="text-[#353535] font-semibold text-[1.82vw] leading-[4.5vw] mb-[1vw]">
-            Today's Appointments
-          </h2>
-          <p className="text-[#A0A0A0] text-[1.2vw]">Loading...</p>
-        </div>
-        <div className="md:hidden w-[100vw] mx-auto mt-[2vw] mb-[20vw] px-[3vw] py-[1.5vw]">
-          <h2 className="text-[#353535] font-semibold text-[3.82vw] ml-[1vw] mb-[8vw]">
-            Todays Appointments
-          </h2>
-          <p className="text-[#A0A0A0] text-[3vw] ml-[1vw]">Loading...</p>
-        </div>
+  const todayAppointments = bookings
+    .filter(b => b.status === 'accepted' && b.date === todayStr)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  const upcomingAppointments = bookings
+    .filter(b => b.status === 'accepted' && b.date > todayStr)
+    .sort((a, b) => new Date(a.date + 'T' + (a.time_slot.split(' ')[0] || '00:00')) - new Date(b.date + 'T' + (b.time_slot.split(' ')[0] || '00:00')));
+
+  const pastAppointments = bookings
+    .filter(b => b.status === 'accepted' && b.date < todayStr)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const completedAppointments = bookings
+    .filter(b => b.status === 'completed')
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+  const rejectedAppointments = bookings
+    .filter(b => b.status === 'rejected')
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [showPopup, setShowPopup] = useState(false);
+
+  const handleViewDetails = (booking) => {
+    setSelectedBooking(booking);
+    setShowPopup(true);
+  };
+
+  const renderSection = (title, data, showComplete = false) => (
+    <div className="flex flex-col w-[90vw] mx-auto mb-10 bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
+      <h2 className="text-[#353535] font-semibold text-[1.82vw] mb-6 flex justify-between items-center">
+        {title} <span>({data.length})</span>
+      </h2>
+      <div className="space-y-4">
+        {data.length > 0 ? (
+          data.map((appt, index) => (
+            <div key={appt.id || index} className="flex items-center justify-between border-b pb-4 last:border-0">
+               <div className="flex-1 grid grid-cols-5 gap-4 items-center">
+                  <div>
+                    <p className="text-gray-400 text-xs">Customer</p>
+                    <p className="font-semibold text-sm">{appt.user_name}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Service</p>
+                    <p className="font-semibold text-sm">{appt.service_name}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Barber</p>
+                    <p className="font-semibold text-sm">{appt.barber || "Any"}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Time</p>
+                    <p className="font-semibold text-sm">{appt.time_slot}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Date</p>
+                    <p className="font-semibold text-sm">{appt.date}</p>
+                  </div>
+               </div>
+               <div className="flex flex-col gap-2 ml-4 min-w-[120px]">
+                 <button 
+                  onClick={() => handleViewDetails(appt)}
+                  className="w-full px-4 py-2 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white text-xs font-bold rounded-lg shadow-sm hover:opacity-90 transition"
+                 >
+                   View Details
+                 </button>
+                 <div className="flex gap-2">
+                   {showComplete && (
+                     <button 
+                      onClick={() => handleUpdateStatus(appt.id, 'completed')}
+                      className="flex-1 px-2 py-1.5 bg-green-500 text-white text-[10px] font-bold rounded-md hover:bg-green-600 transition"
+                     >
+                       Complete
+                     </button>
+                   )}
+                   {appt.status === 'accepted' && (
+                     <button 
+                      onClick={() => handleUpdateStatus(appt.id, 'rejected')}
+                      className="flex-1 px-2 py-1.5 border border-red-500 text-red-500 text-[10px] font-bold rounded-md hover:bg-red-50 transition"
+                     >
+                       Cancel
+                     </button>
+                   )}
+                 </div>
+               </div>
+            </div>
+          ))
+        ) : (
+          <p className="text-gray-400 italic text-sm">No {title.toLowerCase()} found</p>
+        )}
       </div>
-    );
-  }
+    </div>
+  );
 
-  if (error) {
-    return (
-      <div className="w-[100vw] mx-auto">
-        <div className="hidden md:flex flex-col w-[90vw] mx-auto mb-[15vw] bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
-          <h2 className="text-[#353535] font-semibold text-[1.82vw] leading-[4.5vw] mb-[1vw]">
-            Today's Appointments
-          </h2>
-          <p className="text-red-500 text-[1.2vw]">Error: {error}</p>
-        </div>
-        <div className="md:hidden w-[100vw] mx-auto mt-[2vw] mb-[20vw] px-[3vw] py-[1.5vw]">
-          <h2 className="text-[#353535] font-semibold text-[3.82vw] ml-[1vw] mb-[8vw]">
-            Todays Appointments
-          </h2>
-          <p className="text-red-500 text-[3vw] ml-[1vw]">Error: {error}</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <div className="p-10 text-center">Loading dashboard...</div>;
 
   return (
-    <div className="w-[100vw] mx-auto">
-      <div className="hidden md:flex  flex-col w-[90vw] mx-auto mb-[15vw] bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[0.8vw] px-[3vw] py-[1.5vw]">
-        {/* Title */}
-        <h2 className="text-[#353535] font-semibold text-[1.82vw] leading-[4.5vw] mb-[1vw]">
-          Today's Appointments ({appointmentsData.length})
-        </h2>
+    <div className="w-full mx-auto py-10 space-y-10">
+      {renderSection("Today's Appointments", todayAppointments, true)}
+      {renderSection("Upcoming Appointments", upcomingAppointments, true)}
+      {renderSection("Past Appointments", pastAppointments, true)}
+      {renderSection("Completed Services", completedAppointments)}
+      {renderSection("Rejected Requests", rejectedAppointments)}
 
-        {/* Appointments List */}
-        <div className="overflow-x-hidden scrollbar-hide p-[0.5vw]">
-          <div className=" flex flex-col">
-            {appointmentsData.length > 0 ? (
-              appointmentsData.map((appt, index) => (
-                <AppointmentCard key={index} {...appt} />
-              ))
-            ) : (
-              <p className="text-[#A0A0A0] text-[1.2vw] py-[2vw]">No accepted bookings yet</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="md:hidden w-[100vw] mx-auto mt-[2vw] mb-[20vw] px-[3vw] py-[1.5vw]">
-        {/* Title */}
-        <h2 className="text-[#353535] font-semibold text-[3.82vw] ml-[1vw] mb-[8vw]">
-          Todays Appointments ({appointmentsData.length})
-        </h2>
-
-        {/* Appointments List */}
-        <div className="overflow-x-auto scrollbar-hide p-[0.5vw]">
-          <div className="w-[250vw] flex flex-row flex-wrap gravity-start gap-[5vw]">
-            {appointmentsData.length > 0 ? (
-              appointmentsData.map((appt, index) => (
-                <AppointmentCardMobile key={index} {...appt} />
-              ))
-            ) : (
-              <p className="text-[#A0A0A0] text-[3vw] ml-[1vw]">No accepted bookings yet</p>
-            )}
-          </div>
-        </div>
-      </div>
+      <AppointmentDetailsPopup
+        isOpen={showPopup}
+        onClose={() => setShowPopup(false)}
+        booking={selectedBooking}
+      />
     </div>
   );
 };

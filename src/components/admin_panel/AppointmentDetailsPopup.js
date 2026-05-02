@@ -21,7 +21,8 @@ const AppointmentDetailsPopup = ({ isOpen, onClose, booking }) => {
 
         {/* Details Section */}
         <div className="flex flex-col gap-[1rem]">
-          <DetailRow label="Name" value={booking?.name || "N/A"} />
+          <DetailRow label="Name" value={booking?.user_name || booking?.name || "N/A"} />
+          <DetailRow label="Phone" value={booking?.user_phone || booking?.phone_number || "N/A"} />
           <DetailRow label="Service" value={booking?.service_name || "N/A"} />
           <DetailRow label="Barber" value={booking?.barber || "Not assigned"} />
           <DetailRow label="Time" value={booking?.time_slot || "N/A"} />

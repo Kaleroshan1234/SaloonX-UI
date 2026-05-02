@@ -22,7 +22,7 @@ export function AuthProvider({ children, initialUser = null }) {
     }
 
     const session = getSession();
-    if (session.token) {
+    if (session.token && session.token !== "undefined") {
       setUser({
         id: session.id,
         role: session.role,
@@ -35,22 +35,29 @@ export function AuthProvider({ children, initialUser = null }) {
     setLoading(false);
   }, [initialUser]);
 
-  // Socket.io connect/disconnect and join room
+  // Socket.io connect/disconnect and join room (Owners only)
   useEffect(() => {
-    if (user?.id && user?.role) {
+    if (user?.id && user?.role === "owner") {
       socket.connect();
-      if (user.role === "owner") {
+      
+      const onConnect = () => {
+        console.log("Socket connected, joining owner room...");
         socket.emit("join-owner", user.id);
-      } else if (user.role === "customer") {
-        socket.emit("join-user", user.id);
+        console.log("Owner joining room:", user.id);
+      };
+
+      socket.on("connect", onConnect);
+      
+      if (socket.connected) {
+        onConnect();
       }
+
+      return () => {
+        socket.off("connect", onConnect);
+      };
     } else {
       socket.disconnect();
     }
-    // Clean up on unmount
-    return () => {
-      socket.disconnect();
-    };
   }, [user?.id, user?.role]);
 
   return (

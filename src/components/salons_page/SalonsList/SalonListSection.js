@@ -18,21 +18,37 @@ const SalonListSection = () => {
   useEffect(() => {
     const fetchSalons = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/owner/all-salons");
-        const mappedSalons = res.data.salons.map(s => ({
-          id: s.id,
-          name: s.salonName || s.name,
-          location: s.address,
-          rating: 4.5, // Default rating
-          reviews: 120, // Default reviews
-          image: (s.saloonImg && s.saloonImg.length > 0) ? s.saloonImg[0] : (s.profile_image || "/images/img.png"),
-          reviewers: [
-            '/images/profile/p1.png',
-            '/images/profile/p2.png',
-            '/images/profile/p3.png',
-            '/images/profile/p4.png',
-          ],
-        }));
+        setLoading(true);
+        const searchQuery = router.query.search;
+        let url = "http://localhost:5000/api/owner/all-salons";
+        
+        if (searchQuery) {
+          url = `http://localhost:5000/api/salon/search?query=${encodeURIComponent(searchQuery)}`;
+        }
+
+        const res = await axios.get(url);
+        
+        // Handle search response structure which might differ
+        const rawSalons = searchQuery ? (res.data.salons || []) : (res.data.salons || []);
+        // Note: searchEverything also returns services, but for this list we only show salons.
+
+        const mappedSalons = rawSalons.map(s => {
+          const avgRating = s.rating_count > 0 ? (s.total_rating / s.rating_count).toFixed(1) : "0.0";
+          return {
+            id: s.id,
+            name: s.salonName || s.name,
+            location: s.address,
+            rating: avgRating,
+            reviews: s.rating_count || 0,
+            image: (s.saloonImg && s.saloonImg.length > 0) ? s.saloonImg[0] : (s.profile_image || "/images/img.png"),
+            reviewers: [
+              '/images/profile/p1.png',
+              '/images/profile/p2.png',
+              '/images/profile/p3.png',
+              '/images/profile/p4.png',
+            ],
+          };
+        });
         setSalons(mappedSalons);
       } catch (error) {
         console.error("Error fetching salons:", error);
@@ -40,8 +56,10 @@ const SalonListSection = () => {
         setLoading(false);
       }
     };
-    fetchSalons();
-  }, []);
+    if (router.isReady) {
+      fetchSalons();
+    }
+  }, [router.isReady, router.query.search]);
 
   const salonsPerPage = 6;
   const startIndex = (currentPage - 1) * salonsPerPage;
@@ -148,7 +166,7 @@ const SalonListSection = () => {
                         if ((!user)) {
                           setAuthMode("login")
                         } else if (user?.role === "customer") {
-                          router.push("/schedule");
+                          router.push(`/s_services?salonId=${salon.id}&salonName=${encodeURIComponent(salon.name)}`);
                         }
                       }}
                       className="w-[20vw] h-[4vw] rounded-[0.6vw] text-white text-[1.46vw] font-medium bg-gradient-to-l from-[#BB23DA] to-[#AD5389]"

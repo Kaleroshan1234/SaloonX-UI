@@ -102,6 +102,8 @@ export default function ProfilePage() {
   const [newServiceCategory, setNewServiceCategory] = useState('Haircut');
   const [newServiceImage, setNewServiceImage] = useState(null);
   const [newServiceImagePreview, setNewServiceImagePreview] = useState('');
+  const [showSetupPopup, setShowSetupPopup] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState({ profile: false, services: false });
 
   // Auto-dismiss success message after 3 seconds
   useEffect(() => {
@@ -152,6 +154,8 @@ export default function ProfilePage() {
         }
       } catch (error) {
         console.error("Error fetching profile:", error);
+      } finally {
+        setDataLoaded(prev => ({ ...prev, profile: true }));
       }
     };
 
@@ -232,14 +236,7 @@ export default function ProfilePage() {
           profile_image: response.data.owner.profile_image 
         };
         setUser(updatedUser);
-        saveSession({
-          token: localStorage.getItem("token"),
-          role: "owner",
-          phone: response.data.owner.phone_number,
-          email: response.data.owner.email,
-          name: response.data.owner.name,
-          profile_image: response.data.owner.profile_image
-        });
+        saveSession(updatedUser);
 
         // Clear new file states
         setProfileImageFile(null);
@@ -397,6 +394,7 @@ export default function ProfilePage() {
       console.error('Error fetching services:', error);
     } finally {
       setServicesLoading(false);
+      setDataLoaded(prev => ({ ...prev, services: true }));
     }
   };
 
@@ -406,6 +404,21 @@ export default function ProfilePage() {
       fetchServices();
     }
   }, [activeTab]);
+
+  // Initial services fetch to check for setup popup
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  // Logic to show setup popup
+  useEffect(() => {
+    if (dataLoaded.profile && dataLoaded.services) {
+      // Show popup if either services or photos (saloonImg) are missing
+      if (services.length === 0 || photos.length === 0) {
+        setShowSetupPopup(true);
+      }
+    }
+  }, [dataLoaded, services.length, photos.length]);
 
 
   const toggleEdit = async (id) => {
@@ -467,13 +480,20 @@ export default function ProfilePage() {
     <div className="bg-white text-white min-h-screen">
       {/* Banner */}
       <div className="relative group">
-        <Image
-          src={backgroundImage}
-          alt="Salon Banner"
-          width={1920}
-          height={400}
-          className="w-full h-64 object-cover"
-        />
+        {backgroundImage && backgroundImage !== 'undefined' && (
+          <Image
+            src={
+              backgroundImage.startsWith('http') || backgroundImage.startsWith('/') || backgroundImage.startsWith('blob:') 
+                ? backgroundImage 
+                : `/${backgroundImage.replace(/\\/g, '/')}`
+            }
+            alt="Salon Banner"
+            width={1920}
+            height={400}
+            className="w-full h-64 object-cover"
+            priority
+          />
+        )}
         <button 
           onClick={() => document.getElementById('background-upload').click()}
           className="absolute top-4 right-4 bg-white p-2 rounded-full text-gray-700 hover:text-[#BB23DA] shadow-md transition z-20 pointer-events-auto"
@@ -496,7 +516,19 @@ export default function ProfilePage() {
         {/* Profile Header */}
         <div className="absolute inset-x-0 -bottom-[70%] flex flex-col items-center z-10 pointer-events-none">
           <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg pointer-events-auto">
-            <Image src={profileImage} alt="User" width={128} height={128} className="w-full h-full object-cover" />
+            {profileImage && profileImage !== 'undefined' && (
+              <Image 
+                src={
+                  profileImage.startsWith('http') || profileImage.startsWith('/') || profileImage.startsWith('blob:') 
+                    ? profileImage 
+                    : `/${profileImage.replace(/\\/g, '/')}`
+                } 
+                alt="User" 
+                width={128} 
+                height={128} 
+                className="w-full h-full object-cover" 
+              />
+            )}
           </div>
           <button 
             onClick={() => document.getElementById('profile-upload').click()}
@@ -1085,7 +1117,49 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
-
+      {/* Setup Popup */}
+      {showSetupPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[100] px-4 font-poppins">
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full text-center shadow-2xl transform transition-all animate-in fade-in zoom-in duration-300">
+            <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-[#BB23DA]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 mb-4">Complete Your Profile!</h3>
+            <p className="text-gray-600 mb-8 leading-relaxed">
+              To start getting bookings, you need to add your <span className="font-semibold text-[#BB23DA]">Services</span> and upload some <span className="font-semibold text-[#BB23DA]">Salon Images</span>.
+            </p>
+            <div className="flex flex-col gap-3">
+              <button
+                onClick={() => {
+                  setActiveTab('Your Services');
+                  setShowSetupPopup(false);
+                  setTimeout(() => setShowAddServiceForm(true), 100);
+                }}
+                className="w-full py-3 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white rounded-xl font-semibold shadow-lg hover:opacity-90 transition-all"
+              >
+                Add Services Now
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab('Photos');
+                  setShowSetupPopup(false);
+                }}
+                className="w-full py-3 bg-purple-50 text-[#BB23DA] rounded-xl font-semibold hover:bg-purple-100 transition-all"
+              >
+                Upload Salon Photos
+              </button>
+              <button
+                onClick={() => setShowSetupPopup(false)}
+                className="mt-2 text-sm text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                I'll do it later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

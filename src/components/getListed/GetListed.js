@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Popup from "./GetListedPopup";
 import { useAuth } from "@/context/AuthContext";
@@ -110,6 +110,19 @@ const SalonForm = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPopup, setShowPopup] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
+  const [isVerified, setIsVerified] = useState(false);
+
+  // Timer logic for Resend OTP
+  useEffect(() => {
+    let interval;
+    if (resendTimer > 0) {
+      interval = setInterval(() => {
+        setResendTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [resendTimer]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -144,9 +157,10 @@ const SalonForm = () => {
       if (!res.ok) throw new Error(data.message || "Signup failed");
 
       setIsOtpSent(true);
+      setResendTimer(60);
       alert("OTP sent to your email!");
     } catch (err) {
-      setError(err.message);
+      alert(err.message);
     } finally {
       setLoading(false);
     }
@@ -178,11 +192,16 @@ const SalonForm = () => {
       });
 
       // Update global auth state
-      setUser(data.owner);
+      setUser({
+        ...data.owner,
+        role: 'owner'
+      });
 
+      setIsVerified(true);
+      alert("Email verified successfully! You can now submit the form.");
       setShowPopup(true);
     } catch (err) {
-      setError(err.message);
+      alert(err.message);
     } finally {
       setLoading(false);
     }
@@ -357,16 +376,55 @@ const SalonForm = () => {
           {/* Email */}
           <div className="mb-[3vh]">
               <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh]">
-              Email*
+              Email* {isVerified && <span className="text-green-500 font-bold ml-2">✓ Verified</span>}
               </label>
-              <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="kalpesh@gmail.com"
-              className="w-full border border-gray-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none"
-              />
+              <div className="flex gap-4">
+                <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={isVerified}
+                placeholder="kalpesh@gmail.com"
+                className="flex-1 border border-gray-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100"
+                />
+                {!isVerified && (
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={loading || resendTimer > 0}
+                    className={`px-4 py-2 text-white font-bold rounded-md text-[2.5vw] md:text-[1vw] whitespace-nowrap ${resendTimer > 0 ? 'bg-gray-400' : 'bg-[#BB23DA] hover:opacity-90'}`}
+                  >
+                    {loading ? "Sending..." : resendTimer > 0 ? `Resend in ${resendTimer}s` : isOtpSent ? "Resend OTP" : "Send OTP"}
+                  </button>
+                )}
+              </div>
           </div>
+
+          {/* OTP Section */}
+          {isOtpSent && !isVerified && (
+            <div className="mb-[3vh] p-4 bg-purple-50 border border-purple-200 rounded-lg animate-fade-in">
+              <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh] font-bold">
+                Enter OTP* (Sent to {email})
+              </label>
+              <div className="flex gap-4">
+                <input
+                  type="text"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="123456"
+                  className="flex-1 border border-purple-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerifyOtp}
+                  disabled={loading}
+                  className="px-6 py-2 bg-purple-600 text-white font-bold rounded-md hover:bg-purple-700 transition"
+                >
+                  {loading ? "Verifying..." : "Verify OTP"}
+                </button>
+              </div>
+            </div>
+          )}
 
           <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh]">
             Phone*
@@ -441,80 +499,80 @@ const SalonForm = () => {
           </div>
 
           {/* Error */}
-          {error && <p className="text-red-500 mb-4">{error}</p>}
           <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh]">
             Salon Image*
           </label>
          
           {/* Upload Section */}
           <div className="mb-[4vh] p-[4vw] md:p-[3vw] border border-gray-400 rounded-lg bg-gray-50 flex flex-col items-center">
-            <div className="flex gap-4 mb-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500 mb-1">Profile Image</p>
+            <div className="flex gap-10 mb-4 flex-wrap justify-center">
+              <div className="flex flex-col items-center">
+                <p className="text-sm font-semibold text-gray-700 mb-2">Profile Image</p>
+                <div className="w-[20vw] h-[20vw] md:w-[10vw] md:h-[10vw] border-2 border-dashed border-gray-300 rounded-lg overflow-hidden flex items-center justify-center bg-white">
+                  {profileImg ? (
+                    <img src={URL.createObjectURL(profileImg)} alt="Profile Preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-gray-400 text-[2vw] md:text-[0.8vw]">No Image</span>
+                  )}
+                </div>
                 <input 
                   type="file" 
+                  accept="image/*"
                   onChange={(e) => setProfileImg(e.target.files[0])}
-                  className="text-xs"
+                  className="mt-2 text-xs"
                 />
               </div>
-              <div className="text-center">
-                <p className="text-xs text-gray-500 mb-1">Background Image</p>
+
+              <div className="flex flex-col items-center">
+                <p className="text-sm font-semibold text-gray-700 mb-2">Background Image</p>
+                <div className="w-[30vw] h-[20vw] md:w-[18vw] md:h-[10vw] border-2 border-dashed border-gray-300 rounded-lg overflow-hidden flex items-center justify-center bg-white">
+                  {backgroundImg ? (
+                    <img src={URL.createObjectURL(backgroundImg)} alt="Background Preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-gray-400 text-[2vw] md:text-[0.8vw]">No Image</span>
+                  )}
+                </div>
                 <input 
                   type="file" 
+                  accept="image/*"
                   onChange={(e) => setBackgroundImg(e.target.files[0])}
-                  className="text-xs"
+                  className="mt-2 text-xs"
                 />
               </div>
             </div>
-            <img
-              src="/Group.png"
-              alt="Barber Shop"
-              className="w-[12vw] object-cover mb-[5vw]"
-              />
+            
+            <p className="text-xs text-gray-400 mt-2 italic text-center">
+              Recommended: Square for Profile, Landscape for Background.
+            </p>
           </div>
 
-          {/* OTP Section */}
-          {isOtpSent && (
-            <div className="mb-[3vh] p-4 bg-purple-50 border border-purple-200 rounded-lg">
-              <label className="block text-gray-600 text-[3vw] md:text-[1.2vw] mb-[1vh] font-bold">
-                Enter OTP* (Sent to your email)
-              </label>
-              <div className="flex gap-4">
-                <input
-                  type="text"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  placeholder="123456"
-                  className="flex-1 border border-purple-400 rounded-lg px-[2vw] py-[2vw] md:py-[1vw] text-[3vw] md:text-[1.2vw] text-gray-700 focus:ring-2 focus:ring-purple-500 outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleVerifyOtp}
-                  disabled={loading}
-                  className="px-6 py-2 bg-purple-600 text-white font-bold rounded-md"
-                >
-                  {loading ? "Verifying..." : "Verify OTP"}
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* Buttons */}
-          <div className="flex justify-center gap-4">
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-500 text-white font-bold rounded-md"
-            >
-              {loading ? "Submitting..." : "Submit"}
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="px-6 py-2 bg-white text-purple-600 font-bold rounded-md border border-purple-500"
-            >
-              Cancel
-            </button>
+          <div className="flex flex-col items-center gap-4">
+            {!isVerified && <p className="text-sm text-red-500 italic">Please verify your email to finish registration.</p>}
+            <div className="flex justify-center gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isVerified) {
+                    setShowPopup(true);
+                  } else {
+                    alert("Please verify your email first!");
+                  }
+                }}
+                disabled={!isVerified || loading}
+                className={`px-8 py-3 text-white font-bold rounded-md transition ${!isVerified ? 'bg-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-purple-600 to-pink-500 hover:scale-105 active:scale-95'}`}
+              >
+                Finish Registration
+              </button>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="px-8 py-3 bg-white text-purple-600 font-bold rounded-md border border-purple-500 hover:bg-purple-50 transition"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </form>
         {/* FORM END */}

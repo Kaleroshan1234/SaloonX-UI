@@ -1,63 +1,110 @@
 import React, { useState, useEffect, useCallback } from "react";
 import useSocketEvents from "@/hooks/useSocketEvents";
 import axios from "axios";
+import AppointmentDetailsPopup from "./AppointmentDetailsPopup";
 
-const RequestCard = ({ title, name, time, date, badgeText, onAccept, onReject, status, createdAt }) => {
-  const isAccepted = status === "accepted";
-  const isRejected = status === "rejected";
-  const showButtons = !isAccepted && !isRejected;
+const RequestCard = ({ booking, onAccept, onReject, status, createdAt }) => {
+  const { title, name, time, date } = booking;
+  const isPending = status === "pending";
+  const [showPopup, setShowPopup] = useState(false);
 
-  // Calculate minutes ago
-  let minutesAgo = null;
+  // Calculate time ago
+  let timeAgo = 'Just now';
   if (createdAt) {
     const created = new Date(createdAt);
     const now = new Date();
     const diffMs = now - created;
     const diffMin = Math.floor(diffMs / 60000);
-    minutesAgo = diffMin <= 0 ? 'Just now' : `${diffMin} min ago`;
+    const diffHrs = Math.floor(diffMin / 60);
+    const diffDays = Math.floor(diffHrs / 24);
+
+    if (diffDays > 0) {
+      timeAgo = `${diffDays}d ago`;
+    } else if (diffHrs > 0) {
+      timeAgo = `${diffHrs}h ago`;
+    } else if (diffMin > 0) {
+      timeAgo = `${diffMin}m ago`;
+    }
   }
 
+  // Format creation date with time for "Requested On"
+  const formattedRequestedAt = createdAt 
+    ? new Date(createdAt).toLocaleString('en-US', { 
+        month: 'numeric', 
+        day: 'numeric', 
+        year: 'numeric', 
+        hour: 'numeric', 
+        minute: '2-digit',
+        hour12: true 
+      }) 
+    : 'Unknown';
+
   return (
-    <div className="w-[65vw] md:w-[27.5vw] flex-shrink-0 bg-white shadow-[0_0_5px_2px_rgba(0,0,0,0.15)] rounded-[1vw] md:rounded-[0.5vw] p-[2vw] md:p-[1vw] relative">
+    <div className="w-[85vw] md:w-[30vw] flex-shrink-0 bg-white shadow-[0_0_15px_rgba(0,0,0,0.08)] rounded-[20px] p-6 relative border border-gray-100 transition-all hover:shadow-md">
       {/* Title */}
-      <h3 className="font-poppins font-bold text-[3.2vw] md:text-[1.2vw] text-[#383838]">
+      <h3 className="font-poppins font-bold text-[18px] md:text-[20px] text-[#383838] mb-4 pr-16">
         {title}
       </h3>
 
       {/* Details */}
-      <p className="font-poppins font-semibold text-[#929292] text-[2.6vw] md:text-[1.1vw] mt-[2.2vw] md:mt-[1vw]">Name : {name}</p>
-      <p className="font-poppins font-semibold text-[#929292] text-[2.6vw] md:text-[1.1vw] mt-[2.4vw] md:mt-[1vw]">Time : {time}
-        <span className="font-poppins font-semibold text-[#929292] text-[2.6vw] md:text-[1.1vw] absolute right-[2.4vw] md:right-[1vw] ">Date : {date}</span> 
-      </p>
-
-      {/* Badge */}
-      <div className="absolute top-0 right-0 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] rounded-tr-[1vw] rounded-bl-[1vw] md:rounded-tr-[0.5vw] md:rounded-bl-[0.5vw] text-white px-[3vw] py-[0.6vw] md:px-[1vw] md:py-[0.4vw] font-semibold text-[2.88vw] md:text-[1.18vw]">
-        {minutesAgo || 'Just now'}
+      <div className="space-y-3 mb-6">
+        <p className="font-poppins text-[#929292] text-[13px] md:text-[15px]">
+          <span className="font-semibold text-[#444] ">Customer:</span> {name}
+        </p>
+        <p className="font-poppins text-[#929292] text-[13px] md:text-[15px]">
+          <span className="font-semibold text-[#444] ">Phone:</span> {booking.user_phone || "N/A"}
+        </p>
+        <p className="font-poppins text-[#929292] text-[13px] md:text-[15px]">
+          <span className="font-semibold text-[#444] ">Requested At:</span> {formattedRequestedAt}
+        </p>
+        <div className="pt-2 border-t border-gray-50 flex flex-col gap-1">
+          <p className="font-poppins text-[#BB23DA] text-[14px] md:text-[16px] font-bold">
+            <span className="text-[#707070] font-semibold">Service Date:</span> {date}
+          </p>
+          <p className="font-poppins text-[#AD5389] text-[14px] md:text-[16px] font-bold">
+            <span className="text-[#707070] font-semibold">Service Time:</span> {time}
+          </p>
+        </div>
       </div>
 
-      {/* Action Buttons or Status */}
-      {showButtons ? (
-        <div className="flex gap-[3vw] ml-[0.6vw] md:gap-[1vw] mt-[1.5vw] md:ml-[0.4vw]">
-          <button
-            onClick={onAccept}
-            className="px-[9.6vw] md:px-[4.4vw] py-[0.54vw] left-1 bg-gradient-to-l from-[#BB23DA] to-[#AD5389] text-white font-bold text-[2.97vw] md:text-[0.97vw] rounded"
-          >
-            Accept
-          </button>
-          <button
-            onClick={onReject}
-            className="px-[9.6vw] md:px-[4.4vw] py-[0.54vw] right-1 bg-white border border-[#BB23DA] text-[#BB23DA] font-bold text-[2.97vw] md:text-[0.97vw] rounded"
-          >
-            Reject
-          </button>
+      {/* Badge */}
+      <div className="absolute top-4 right-0 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] rounded-l-full text-white px-4 py-1 font-bold text-[12px] md:text-[14px] shadow-sm">
+        {timeAgo}
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex flex-col gap-2">
+        <button
+          onClick={() => setShowPopup(true)}
+          className="w-full py-2 bg-gray-100 border border-gray-200 text-gray-600 font-bold text-[13px] rounded-xl hover:bg-gray-200 transition active:scale-95"
+        >
+          View Details
+        </button>
+        <div className="flex gap-4">
+          {isPending && (
+            <>
+              <button
+                onClick={onAccept}
+                className="flex-1 py-2 bg-gradient-to-r from-[#AD5389] to-[#BB23DA] text-white font-bold text-[14px] rounded-xl shadow-sm hover:opacity-90 transition active:scale-95"
+              >
+                Accept
+              </button>
+              <button
+                onClick={onReject}
+                className="flex-1 py-2 bg-white border-2 border-[#BB23DA] text-[#BB23DA] font-bold text-[14px] rounded-xl hover:bg-pink-50 transition active:scale-95"
+              >
+                Reject
+              </button>
+            </>
+          )}
         </div>
-      ) : (
-        <div className="flex gap-[3vw] ml-[0.6vw] md:gap-[1vw] mt-[1.5vw] md:ml-[0.4vw]">
-          <div className={`w-full text-center px-[9.6vw] md:px-[4.4vw] py-[0.54vw] rounded font-bold text-[2.97vw] md:text-[0.97vw] text-white ${isAccepted ? "bg-green-600" : "bg-red-600"}`}>
-            {isAccepted ? "Accepted" : "Rejected"}
-          </div>
-        </div>
-      )}
+      </div>
+
+      <AppointmentDetailsPopup
+        isOpen={showPopup}
+        onClose={() => setShowPopup(false)}
+        booking={booking}
+      />
     </div>
   );
 };
@@ -68,25 +115,16 @@ const Requests = () => {
   const fetchBookings = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
-      const role = localStorage.getItem("role");
-      console.log("Requests - Token exists:", !!token);
-      console.log("Requests - Role:", role);
+      if (!token) return;
       
-      if (!token) {
-        console.log("Requests - No token found");
-        return;
-      }
-      
-      console.log("Requests - Fetching bookings...");
       const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
-      console.log("Requests - Bookings received:", res.data.bookings?.length);
-      setBookings(res.data.bookings || []);
+      // Sort: Newest created on the left
+      const sortedBookings = (res.data.bookings || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setBookings(sortedBookings.filter(b => b.status === "pending"));
     } catch (err) {
       console.error("Error fetching bookings:", err);
-      console.error("Error response:", err.response?.data);
     }
   }, []);
 
@@ -94,80 +132,57 @@ const Requests = () => {
     fetchBookings();
   }, [fetchBookings]);
 
-  // Real-time updates for owners
   useSocketEvents({
-    onNewBooking: () => {
-      fetchBookings();
-    },
-    onBookingUpdated: () => {
-      fetchBookings();
-    }
+    onNewBooking: fetchBookings,
+    onBookingUpdated: fetchBookings
   });
 
-  const handleAccept = async (bookingId) => {
+  const handleUpdateStatus = async (bookingId, status) => {
     try {
       const token = localStorage.getItem("token");
       await axios.put(
         `http://localhost:5000/api/booking/update-status/${bookingId}`,
-        { status: "accepted" },
+        { status },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      // Refetch all bookings to get updated status from server
-      const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setBookings(res.data.bookings || []);
+      fetchBookings();
     } catch (err) {
-      console.error("Error accepting booking:", err);
+      console.error(`Error updating status to ${status}:`, err);
     }
   };
-
-  const handleReject = async (bookingId) => {
-    try {
-      const token = localStorage.getItem("token");
-      await axios.put(
-        `http://localhost:5000/api/booking/update-status/${bookingId}`,
-        { status: "rejected" },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      // Refetch all bookings to get updated status from server
-      const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setBookings(res.data.bookings || []);
-    } catch (err) {
-      console.error("Error rejecting booking:", err);
-    }
-  };
-
-  const requestData = bookings.map(booking => ({
-    title: `Request For ${booking.service_name || "Service"}`,
-    name: booking.user_name || "Unknown",
-    time: booking.time_slot || "Not specified",
-    date: booking.date || "Not specified",
-    badgeText: booking.status === "accepted" ? "Accepted" : 
-                booking.status === "rejected" ? "Rejected" : 
-                "Pending",
-    id: booking.id,
-    status: booking.status,
-    createdAt: booking.createdAt
-  }));
-
-  console.log("Requests - requestData:", requestData);
-  console.log("Requests - Number of cards:", requestData.length);
 
   return (
-    <div className="relative w-[100vw]  mx-auto py-[4vw] px-[4.5vw] bg-gray-50">
-      <h2 className="font-poppins font-bold text-[3.82vw] leading-[10.5vw] md:text-[1.82vw] md:leading-[3.5vw] text-[#383838] mb-[4vw] md:mb-[2vw]">
-        Requests ({requestData.length})
-      </h2>
-      <div className="overflow-x-auto scrollbar-hide p-[1vw] md:p-[0.5vw]">
-        <div className="flex flex-row gap-[5vw] md:gap-[3.56vw] min-w-max ">
-            {requestData.map((req, index) => (
-            <div key={index} className="flex-shrink-0 h-[180px]">
-              <RequestCard {...req} onAccept={() => handleAccept(req.id)} onReject={() => handleReject(req.id)} status={req.status} />
-            </div>
-            ))}
+    <div className="relative w-full mx-auto py-10 px-6 bg-gray-50 border-b">
+      <div className="flex items-center gap-3 mb-8">
+        <div className="w-2 h-8 bg-gradient-to-b from-[#AD5389] to-[#BB23DA] rounded-full"></div>
+        <h2 className="font-poppins font-bold text-[24px] md:text-[30px] text-[#383838]">
+          Incoming Requests <span className="text-[#BB23DA]">({bookings.length})</span>
+        </h2>
+      </div>
+      <div className="overflow-x-auto scrollbar-hide pb-6">
+        <div className="flex flex-row gap-8 min-w-max px-2">
+            {bookings.length > 0 ? (
+              bookings.map((booking) => (
+                <RequestCard 
+                  key={booking.id} 
+                  booking={{
+                    ...booking,
+                    title: `Request For ${booking.service_name || "Service"}`,
+                    name: booking.user_name || "Unknown",
+                    time: booking.time_slot || "Not specified",
+                    date: booking.date || "Not specified"
+                  }}
+                  status={booking.status}
+                  createdAt={booking.createdAt}
+                  onAccept={() => handleUpdateStatus(booking.id, "accepted")}
+                  onReject={() => handleUpdateStatus(booking.id, "rejected")}
+                />
+              ))
+            ) : (
+              <div className="flex flex-col items-center justify-center w-full py-10 opacity-50">
+                <p className="text-gray-400 font-poppins text-lg italic">All clear! No pending requests.</p>
+              </div>
+            )}
         </div>
       </div>
     </div>

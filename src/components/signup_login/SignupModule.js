@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FaEye, FaEyeSlash, FaFacebook, FaGoogle, FaTwitter } from "react-icons/fa";
 import { useRouter } from "next/router";
 import axios from "axios";
@@ -19,6 +19,18 @@ const SignupModal = () => {
   const [password, setPassword] = useState("");
   const [error, setError]   = useState("");
   const [success, setSuccess] = useState("");
+  const [resendTimer, setResendTimer] = useState(0);
+
+  // Timer logic for Resend OTP
+  useEffect(() => {
+    let interval;
+    if (resendTimer > 0) {
+      interval = setInterval(() => {
+        setResendTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [resendTimer]);
   const [role, setRole] = useState("owner");
   const [address, setAddress] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -59,7 +71,7 @@ const handleSendOtp = async () => {
     }
     
     if (missingFields.length > 0) {
-      setError(`Please fill the following required fields: ${missingFields.join(", ")}`);
+      alert(`Please fill the following required fields: ${missingFields.join(", ")}`);
       return;
     }
     
@@ -82,6 +94,7 @@ const handleSendOtp = async () => {
         });
         if (res.status === 200) {
           setOtpSent(true);
+          setResendTimer(60);
           setError("");
           alert("OTP sent to your email");
         }
@@ -96,13 +109,14 @@ const handleSendOtp = async () => {
         const res = await axios.post("http://localhost:5000/api/auth/register", payload);
         if (res.status === 200) {
           setOtpSent(true);
+          setResendTimer(60);
           setError("");
           alert("OTP sent to your email");
         }
       }
     } catch (error) {
       console.error("Error sending OTP:", error.response?.data);
-      setError(error.response?.data?.message || "Failed to send OTP");
+      alert(error.response?.data?.message || "Failed to send OTP");
     } finally {
       setSendingOtp(false);
     }
@@ -114,7 +128,7 @@ const handleSendOtp = async () => {
     setSuccess("");
     
     if (!otp) {
-      setError("Please enter the OTP");
+      alert("Please enter the OTP");
       return;
     }
     
@@ -139,17 +153,21 @@ const handleSendOtp = async () => {
         });
 
         // Update global auth state
-        setUser(data.user || data.owner);
+        const userObj = data.user || data.owner;
+        setUser({
+          ...userObj,
+          role: data.user?.role || (role === 'owner' ? 'owner' : 'customer')
+        });
 
         setSuccess("Registration successful! Redirecting...");
         setError("");
         setTimeout(() => {
-          router.push(role === 'owner' ? '/admin_panel' : '/');
+          router.push(role === 'owner' ? '/ownr_profile' : '/');
         }, 2000);
       }
     } catch (error) {
       console.error("OTP verification error:", error.response?.data);
-      setError(error.response?.data?.message || "OTP verification failed. Please check your OTP and try again.");
+      alert(error.response?.data?.message || "OTP verification failed. Please check your OTP and try again.");
     }
   };
 
@@ -197,9 +215,10 @@ const handleSendOtp = async () => {
               <button
                 type="button"
                 onClick={handleSendOtp}
-                className="flex-shrink-0 h-10 px-4 bg-[#BB23DA] text-white rounded-md hover:opacity-90 transition"
+                disabled={sendingOtp || resendTimer > 0}
+                className={`flex-shrink-0 h-10 px-4 text-white rounded-md transition ${resendTimer > 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#BB23DA] hover:opacity-90'}`}
               >
-                {sendingOtp ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                {sendingOtp ? 'Sending...' : resendTimer > 0 ? `Resend in ${resendTimer}s` : otpSent ? 'Resend OTP' : 'Send OTP'}
               </button>
             </div>
 
@@ -240,28 +259,47 @@ const handleSendOtp = async () => {
               required
             />}
 
-            {role === 'owner' && <div className='flex justify-between gap-2'>
-              <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Profile Picture *</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setProfilePicture(e.target.files[0])}
-                  className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  required
-                />
+            {role === 'owner' && (
+              <div className="flex flex-col gap-4 mb-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div className="flex justify-between gap-4">
+                  <div className="flex-1 flex flex-col items-center">
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Profile Picture *</label>
+                    <div className="w-20 h-20 border-2 border-dashed border-gray-300 rounded-md overflow-hidden flex items-center justify-center bg-white mb-2">
+                      {profilePicture ? (
+                        <img src={URL.createObjectURL(profilePicture)} alt="Profile Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-[10px] text-gray-400">None</span>
+                      )}
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setProfilePicture(e.target.files[0])}
+                      className="w-full text-[10px] text-gray-500"
+                      required
+                    />
+                  </div>
+
+                  <div className="flex-1 flex flex-col items-center">
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Background Picture *</label>
+                    <div className="w-28 h-20 border-2 border-dashed border-gray-300 rounded-md overflow-hidden flex items-center justify-center bg-white mb-2">
+                      {backgroundPicture ? (
+                        <img src={URL.createObjectURL(backgroundPicture)} alt="Background Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-[10px] text-gray-400">None</span>
+                      )}
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setBackgroundPicture(e.target.files[0])}
+                      className="w-full text-[10px] text-gray-500"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Background Picture *</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setBackgroundPicture(e.target.files[0])}
-                  className="w-full border border-gray-300 text-black rounded-md h-10 px-4 focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  required
-                />
-              </div>
-            </div>}
+            )}
     
 
     
@@ -283,7 +321,6 @@ const handleSendOtp = async () => {
               </button>
             </div>
 
-            {error && <p className="text-red-500 text-sm text-center">{error}</p>}
 
             {success && <p className="text-green-500 text-sm text-center font-semibold">{success}</p>}
 
