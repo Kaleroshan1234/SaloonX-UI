@@ -37,7 +37,7 @@ export default function Dashboard() {
       console.log("Fetching bookings from API...");
       
       const response = await axios.get(
-        "http://localhost:5000/api/booking/owner-bookings",
+        "http://localhost:5001/api/booking/owner-bookings",
         {
           headers: {
             Authorization: `Bearer ${token}`

@@ -89,7 +89,7 @@ const handleSendOtp = async () => {
         formData.append('profile', profilePicture);
         formData.append('background', backgroundPicture);
         console.log("Sending owner registration data");
-        const res = await axios.post("http://localhost:5000/api/owner/register-owner", formData, {
+        const res = await axios.post("http://localhost:5001/api/owner/register-owner", formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         if (res.status === 200) {
@@ -106,7 +106,7 @@ const handleSendOtp = async () => {
           phone_number: phone
         };
         console.log("Sending customer registration data");
-        const res = await axios.post("http://localhost:5000/api/auth/register", payload);
+        const res = await axios.post("http://localhost:5001/api/auth/register", payload);
         if (res.status === 200) {
           setOtpSent(true);
           setResendTimer(60);
@@ -137,7 +137,7 @@ const handleSendOtp = async () => {
         email, 
         otp: String(otp)
       };
-      const url = role === 'owner' ? "http://localhost:5000/api/owner/verify-owner-otp" : "http://localhost:5000/api/auth/verify-otp";
+      const url = role === 'owner' ? "http://localhost:5001/api/owner/verify-owner-otp" : "http://localhost:5001/api/auth/verify-otp";
       console.log("Verifying OTP:", payload);
       const res = await axios.post(url, payload);
       if (res.status === 200 || res.status === 201) {

@@ -25,7 +25,7 @@ const LoginModal = ({ isOpen, onClose, switchToSignup }) => {
     setError("");
 
     try {
-      const url = role === 'owner' ? "http://localhost:5000/api/owner/login-owner" : "http://localhost:5000/api/auth/login";
+      const url = role === 'owner' ? "http://localhost:5001/api/owner/login-owner" : "http://localhost:5001/api/auth/login";
       const res = await axios.post(url, {
         email: identifier,
         password: password,

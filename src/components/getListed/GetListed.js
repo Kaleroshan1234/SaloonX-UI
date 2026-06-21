@@ -147,7 +147,7 @@ const SalonForm = () => {
       if (profileImg) formData.append("profile", profileImg);
       if (backgroundImg) formData.append("background", backgroundImg);
 
-      const res = await fetch("http://localhost:5000/api/owner/register-owner", {
+      const res = await fetch("http://localhost:5001/api/owner/register-owner", {
         method: "POST",
         body: formData,
       });
@@ -172,7 +172,7 @@ const SalonForm = () => {
     setError("");
 
     try {
-      const res = await fetch("http://localhost:5000/api/owner/verify-owner-otp", {
+      const res = await fetch("http://localhost:5001/api/owner/verify-owner-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp }),

@@ -140,7 +140,7 @@ const Schedule = () => {
     if (token) {
       const fetchUserDetails = async () => {
         try {
-          const res = await axios.get("http://localhost:5000/api/auth/profile", {
+          const res = await axios.get("http://localhost:5001/api/auth/profile", {
             headers: { Authorization: `Bearer ${token}` }
           });
           setUserDetails(res.data.user);
@@ -157,7 +157,7 @@ const Schedule = () => {
     try {
       setLoading(true);
       console.log("Fetching service:", serviceId);
-      const res = await axios.get(`http://localhost:5000/api/service/${serviceId}`);
+      const res = await axios.get(`http://localhost:5001/api/service/${serviceId}`);
       console.log("Service response:", res.data);
       setService(res.data.service);
       if (res.data.salon && res.data.salon.barber_names) {
@@ -227,7 +227,7 @@ const Schedule = () => {
       // This prevents the Next.js error overlay from appearing
       const response = await axios({
         method: 'post',
-        url: `http://localhost:5000/api/booking/book/${service.id}`,
+        url: `http://localhost:5001/api/booking/book/${service.id}`,
         data: {
           date: dateStr,
           time_slot: timeSlot,

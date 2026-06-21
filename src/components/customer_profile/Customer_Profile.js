@@ -20,7 +20,7 @@ export default function ProfilePage() {
     const fetchBookings = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await axios.get("http://localhost:5000/api/booking/my-bookings", {
+        const res = await axios.get("http://localhost:5001/api/booking/my-bookings", {
           headers: { Authorization: `Bearer ${token}` }
         });
         setBookings(res.data.bookings || []);
@@ -34,7 +34,7 @@ export default function ProfilePage() {
   const handleRate = async (bookingId, rating, review) => {
     try {
       const token = localStorage.getItem("token");
-      await axios.post(`http://localhost:5000/api/booking/rate/${bookingId}`, {
+      await axios.post(`http://localhost:5001/api/booking/rate/${bookingId}`, {
         rating,
         review
       }, {
@@ -42,7 +42,7 @@ export default function ProfilePage() {
       });
       alert("Rating submitted! Thank you.");
       // Refresh bookings
-      const res = await axios.get("http://localhost:5000/api/booking/my-bookings", {
+      const res = await axios.get("http://localhost:5001/api/booking/my-bookings", {
         headers: { Authorization: `Bearer ${token}` }
       });
       setBookings(res.data.bookings || []);
@@ -186,4 +186,4 @@ export default function ProfilePage() {
       </section>
     </div>
   );
-}
+}

@@ -34,7 +34,7 @@ const AppointmentStats = () => {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const res = await axios.get("http://localhost:5000/api/admin/stats", {
+      const res = await axios.get("http://localhost:5001/api/admin/stats", {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = res.data;

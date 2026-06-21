@@ -17,7 +17,7 @@ const PopularServices = () => {
   useEffect(() => {
     const fetchServices = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/service/all-services");
+        const res = await axios.get("http://localhost:5001/api/service/all-services");
         // Take first 10 for popular section
         setServices(res.data.services.slice(0, 10));
       } catch (error) {

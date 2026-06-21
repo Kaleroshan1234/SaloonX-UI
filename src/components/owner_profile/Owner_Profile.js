@@ -123,7 +123,7 @@ export default function ProfilePage() {
         const token = localStorage.getItem('token') || user?.token;
         if (!token) return;
 
-        const response = await axios.get("http://localhost:5000/api/owner/get-profile", {
+        const response = await axios.get("http://localhost:5001/api/owner/get-profile", {
           headers: { Authorization: `Bearer ${token}` }
         });
 
@@ -210,7 +210,7 @@ export default function ProfilePage() {
       console.log("FormData built successfully. Sending request...");
 
       const response = await axios.put(
-        "http://localhost:5000/api/owner/update-profile",
+        "http://localhost:5001/api/owner/update-profile",
         formData,
         {
           headers: {
@@ -296,7 +296,7 @@ export default function ProfilePage() {
       });
 
       const response = await axios.post(
-        "http://localhost:5000/api/service/create-service",
+        "http://localhost:5001/api/service/create-service",
         formData,
         {
           headers: {
@@ -370,7 +370,7 @@ export default function ProfilePage() {
       }
 
       const response = await axios.get(
-        "http://localhost:5000/api/service/get-services",
+        "http://localhost:5001/api/service/get-services",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -432,7 +432,7 @@ export default function ProfilePage() {
         if (!token) return;
 
         await axios.put(
-          `http://localhost:5000/api/service/update-service/${id}`,
+          `http://localhost:5001/api/service/update-service/${id}`,
           {
             name: serviceToEdit.name,
             price: parseFloat(serviceToEdit.rate) || 0,

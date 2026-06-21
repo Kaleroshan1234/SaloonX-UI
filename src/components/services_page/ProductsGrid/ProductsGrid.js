@@ -23,7 +23,7 @@ const ProductsGrid = () => {
     useEffect(() => {
       const fetchServices = async () => {
         try {
-          const res = await axios.get("http://localhost:5000/api/service/all-services");
+          const res = await axios.get("http://localhost:5001/api/service/all-services");
           const mappedServices = res.data.services.map(s => ({
             id: s.id,
             image: s.serviceImg || '/images/services/s1.jpg',

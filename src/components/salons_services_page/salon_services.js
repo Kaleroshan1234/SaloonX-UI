@@ -36,8 +36,8 @@ const SalonServices = () => {
 
       try {
         const url = salonId 
-          ? `http://localhost:5000/api/service/all-services?salon_id=${salonId}`
-          : "http://localhost:5000/api/service/all-services";
+          ? `http://localhost:5001/api/service/all-services?salon_id=${salonId}`
+          : "http://localhost:5001/api/service/all-services";
           
         const res = await axios.get(url);
         const mappedServices = res.data.services.map(s => ({

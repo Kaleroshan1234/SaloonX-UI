@@ -16,7 +16,9 @@ const TopServices = () => {
   useEffect(() => {
     const fetchSalons = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/owner/all-salons");
+
+        console.log("ENV:", process.env.NEXT_PUBLIC_BASE_URL);
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_BASE_URL}/owner/all-salons`);
         // Take first 10 for top salons section
         setSalons(res.data.salons.slice(0, 10));
       } catch (error) {

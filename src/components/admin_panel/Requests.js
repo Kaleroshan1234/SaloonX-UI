@@ -117,7 +117,7 @@ const Requests = () => {
       const token = localStorage.getItem("token");
       if (!token) return;
       
-      const res = await axios.get("http://localhost:5000/api/booking/owner-bookings", {
+      const res = await axios.get("http://localhost:5001/api/booking/owner-bookings", {
         headers: { Authorization: `Bearer ${token}` }
       });
       // Sort: Newest created on the left
@@ -141,7 +141,7 @@ const Requests = () => {
     try {
       const token = localStorage.getItem("token");
       await axios.put(
-        `http://localhost:5000/api/booking/update-status/${bookingId}`,
+        `http://localhost:5001/api/booking/update-status/${bookingId}`,
         { status },
         { headers: { Authorization: `Bearer ${token}` } }
       );

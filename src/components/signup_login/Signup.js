@@ -94,7 +94,7 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
         formData.append('dob', dateOfBirth);
         formData.append('profile', profilePicture);
         formData.append('background', backgroundPicture);
-        const res = await axios.post("http://localhost:5000/api/owner/register-owner", formData, {
+        const res = await axios.post("http://localhost:5001/api/owner/register-owner", formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         if (res.status === 200) {
@@ -109,7 +109,7 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
           phone_number: phone
         };
         const res = await axios.post(
-          "http://localhost:5000/api/auth/register",
+          "http://localhost:5001/api/auth/register",
           payload
         );
         if (res.status === 200) {
@@ -138,7 +138,7 @@ const SignupModal = ({ isOpen, onClose, switchToLogin }) => {
         email: email,
         otp: otp
       };
-      const url = role === 'owner' ? "http://localhost:5000/api/owner/verify-owner-otp" : "http://localhost:5000/api/auth/verify-otp";
+      const url = role === 'owner' ? "http://localhost:5001/api/owner/verify-owner-otp" : "http://localhost:5001/api/auth/verify-otp";
       
       const res = await axios.post(url, payload);
 

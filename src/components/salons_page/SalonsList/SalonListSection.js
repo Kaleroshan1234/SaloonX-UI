@@ -6,6 +6,7 @@ import AuthPopup from "@/components/signup_login/AuthPopup";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from 'next/router';
 import axios from 'axios';
+import "dotenv/config";
 
 const SalonListSection = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -20,10 +21,10 @@ const SalonListSection = () => {
       try {
         setLoading(true);
         const searchQuery = router.query.search;
-        let url = "http://localhost:5000/api/owner/all-salons";
+        let url = `${process.env.NEXT_PUBLIC_BASE_URL}/owner/all-salons`;
         
         if (searchQuery) {
-          url = `http://localhost:5000/api/salon/search?query=${encodeURIComponent(searchQuery)}`;
+          url = `${process.env.BASE_URL}/salon/search?query=${encodeURIComponent(searchQuery)}`;
         }
 
         const res = await axios.get(url);
